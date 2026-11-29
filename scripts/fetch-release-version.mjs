@@ -3,8 +3,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const repoRoot = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
-const websiteRoot = join(repoRoot, "website");
+const websiteRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const target = join(websiteRoot, "src/site/releaseVersion.ts");
 const downloadsTarget = join(websiteRoot, "src/site/releaseDownloads.ts");
 const packageJson = JSON.parse(
@@ -170,7 +169,7 @@ async function fetchLatestFromFeed() {
 // Release download snapshot generation.
 //
 // IMPORTANT: the asset regexes below and the selection/build semantics MUST
-// stay in sync with website/src/site/downloads.ts. They are duplicated here
+// stay in sync with src/site/downloads.ts. They are duplicated here
 // so the build script (which cannot import TS) produces the same snapshot
 // the runtime fetch path would select.
 // ---------------------------------------------------------------------------

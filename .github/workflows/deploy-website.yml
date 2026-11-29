@@ -1,0 +1,84 @@
+name: Deploy website
+
+# Deploys tokenflow-website to GitHub Pages (https://token-flow.xyz).
+# Repository settings -> Pages -> Source must be "GitHub Actions".
+#
+# If deployed as a project Pages site without the custom domain, set the
+# WEBSITE_BASE repository variable (for example /tokenflow-website/).
+
+on:
+  push:
+    branches: [main]
+  repository_dispatch:
+    types: [tokenflow-release]
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out website
+        uses: actions/checkout@v4
+
+      - name: Check out TokenFlow app for demo parity check
+        uses: actions/checkout@v4
+        with:
+          repository: siddheshgunjal/TokenFlow
+          path: .tokenflow-app
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Resolve website base path
+        shell: bash
+        env:
+          CONFIGURED_BASE: ${{ vars.WEBSITE_BASE }}
+        run: |
+          base="${CONFIGURED_BASE:-/}"
+          [ "$base" = "/" ] || base="${base%/}/"
+          printf 'WEBSITE_BASE=%s\n' "$base" >> "$GITHUB_ENV"
+
+      - name: Build website
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TOKENFLOW_APP_DIR: .tokenflow-app
+        run: npm run build
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

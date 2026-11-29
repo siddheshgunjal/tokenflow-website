@@ -5,9 +5,9 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "src" / "assets" / "logo-mark.png"
-OUT = ROOT / "website" / "public"
+OUT = ROOT / "public"
 
 CANVAS = (7, 11, 20, 255)
 INK = (232, 237, 244, 255)
