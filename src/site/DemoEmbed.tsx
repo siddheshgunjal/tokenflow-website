@@ -167,12 +167,12 @@ function DemoPlaceholder({ onLaunch }: { onLaunch: () => void }) {
       </button>
       <div className="relative grid w-full max-w-xl grid-cols-2 gap-2 sm:grid-cols-3">
         {[
-          "Token accounting",
-          "Cache visibility",
-          "Per-model speed",
-          "Calendar drill-down",
+          "Local AI proxy",
+          "Claude Code",
+          "OpenAI Codex",
+          "Subscription limits",
           "DeepSeek balance",
-          "CSV export",
+          "Unified CSV export",
         ].map((label) => (
           <span
             key={label}

@@ -26,10 +26,22 @@ const FEATURES: Array<{
   description: string;
 }> = [
   {
-    icon: "activity",
-    title: "Token accounting",
+    icon: "monitor",
+    title: "Every source, one dashboard",
     description:
-      "Input, output, context, and cached tokens captured per request.",
+      "Ollama, Claude Code, Codex, and provider balances together in one private view.",
+  },
+  {
+    icon: "activity",
+    title: "Token & cache accounting",
+    description:
+      "New input, output, context, cached, and reasoning tokens captured per request or turn, with cache hit rates.",
+  },
+  {
+    icon: "clock",
+    title: "Limits & pacing",
+    description:
+      "Claude session and weekly windows, Codex limits and reset credits, plus pacing forecasts before you hit the wall.",
   },
   {
     icon: "zap",
@@ -38,27 +50,52 @@ const FEATURES: Array<{
       "Compare model usage and speed. Merge or delete recorded labels without changing installed models.",
   },
   {
-    icon: "database",
-    title: "Cache visibility",
-    description:
-      "Track cache hit rate across models, days, and individual requests.",
-  },
-  {
     icon: "grid",
     title: "Calendar drill-down",
     description:
       "Explore monthly usage heatmaps and 24-hour charts for any selected day.",
   },
   {
-    icon: "wallet",
-    title: "DeepSeek balance",
-    description: "Track available balance and its day, week, or month trend.",
+    icon: "download",
+    title: "Unified history export",
+    description:
+      "Export request history and per-project, per-session, or per-model detail tables to CSV.",
+  },
+];
+
+const PROVIDERS: Array<{
+  icon: IconName;
+  name: string;
+  method: string;
+  description: string;
+}> = [
+  {
+    icon: "ollama",
+    name: "Ollama",
+    method: "Loopback proxy",
+    description:
+      "Ollama server with per-request tokens, cache rates, and native or estimated tok/s.",
   },
   {
-    icon: "download",
-    title: "Request history export",
+    icon: "claude",
+    name: "Claude Code",
+    method: "Local transcripts",
     description:
-      "Export matching requests to CSV by period, model, and endpoint.",
+      "Projects, sessions, models, token totals, and opt-in subscription limits from JSONL transcripts.",
+  },
+  {
+    icon: "codex",
+    name: "OpenAI Codex",
+    method: "Local rollouts",
+    description:
+      "Turns, reasoning tokens, plan limits, and reset credits from local rollout files.",
+  },
+  {
+    icon: "deepseek",
+    name: "DeepSeek",
+    method: "Balance sync",
+    description:
+      "Account balance and day, week, or month trends, polled over HTTPS with a key stored in your OS keychain.",
   },
 ];
 
@@ -79,6 +116,7 @@ export function Landing() {
         <Hero />
         <DemoSection />
         <FeatureSection />
+        <ProvidersSection />
         <GettingStarted />
         <MemorySection />
         <HowItWorks />
@@ -114,9 +152,12 @@ function SiteHeader() {
           </span>
         </a>
 
-        <nav className="hidden items-center gap-4 justify-self-center text-sm text-muted md:flex lg:gap-6">
+        <nav className="hidden items-center gap-3 justify-self-center text-[13px] text-muted md:flex lg:gap-6 lg:text-sm">
           <a href="#features" className="transition-colors hover:text-ink">
             Features
+          </a>
+          <a href="#providers" className="transition-colors hover:text-ink">
+            Providers
           </a>
           <a
             href="#getting-started"
@@ -163,25 +204,26 @@ function SiteHeader() {
 function GettingStarted() {
   const steps = [
     {
-      title: "Run Ollama",
-      description: "Ensure Ollama is running on your machine at",
-      code: "127.0.0.1:11434",
-    },
-    {
       title: "Launch TokenFlow",
       description:
-        "Launch TokenFlow and it will automatically proxy requests on",
+        "Launch the desktop app. It starts a loopback proxy for Ollama on",
       code: "127.0.0.1:11435",
     },
     {
-      title: "Configure clients",
-      description: "Point your Local AI clients at",
+      title: "Connect local clients",
+      description:
+        "Point any Ollama-compatible client at the proxy. Requests pass through unchanged.",
       code: "http://127.0.0.1:11435",
     },
     {
-      title: "Send requests",
+      title: "Enable Claude Code & Codex",
       description:
-        "Start sending requests to your Local AI clients and TokenFlow will capture the usage data.",
+        "Turn on coding-agent tracking in Settings. TokenFlow indexes their local transcripts automatically.",
+    },
+    {
+      title: "Opt in to limits & balances",
+      description:
+        "Add a DeepSeek key for balance, or enable exact Claude and Codex subscription limits.",
     },
   ];
 
@@ -196,8 +238,12 @@ function GettingStarted() {
             Getting Started
           </p>
           <h2 className="mt-3 text-4xl font-semibold tracking-tight text-white sm:text-5xl">
-            Setup in seconds.
+            Setup in minutes.
           </h2>
+          <p className="mt-3 text-base leading-8 text-muted sm:text-lg">
+            Ollama engines work through the proxy. Coding agents are detected
+            from their local files, and provider sync is always opt-in.
+          </p>
         </div>
 
         <div className="mt-8 grid gap-4 lg:grid-cols-4">
@@ -246,8 +292,8 @@ function Hero() {
         </h1>
 
         <p className="mt-5 max-w-2xl text-lg leading-8 text-muted sm:text-xl">
-          A private dashboard for Local AI and DeepSeek. Track tokens, cache,
-          model speed, balances, and request history
+          A private, local-first dashboard for your AI usage. Track tokens,
+          cache, limits, balances, and history in one place.
         </p>
 
         <div className="mt-7 flex w-full max-w-xs flex-col items-stretch justify-center gap-3 sm:max-w-none sm:flex-row sm:items-center">
@@ -258,6 +304,25 @@ function Hero() {
             Try the live dashboard
             <Icon name="arrow-up-right" className="h-4 w-4" />
           </a>
+        </div>
+
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
+          <span className="mr-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted/70">
+            Works with
+          </span>
+          {PROVIDERS.map((provider) => (
+            <span
+              key={provider.name}
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.03] px-2.5 py-1 text-[13px] text-muted"
+            >
+              <Icon name={provider.icon} className="h-4 w-4 text-ink" />
+              {provider.name}
+            </span>
+          ))}
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-white/[0.12] px-2.5 py-1 text-[13px] text-muted/80">
+            <Icon name="sparkles" className="h-3.5 w-3.5 text-accent" />
+            More soon
+          </span>
         </div>
 
         <div className="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm text-muted">
@@ -375,6 +440,39 @@ function HeroPreview() {
           </span>
         </div>
 
+        {snapshot.claude || snapshot.codex ? (
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            {snapshot.claude ? (
+              <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2">
+                <span className="inline-flex items-center gap-1.5 text-[11px] text-muted">
+                  <Icon name="claude" className="h-3.5 w-3.5" />
+                  Claude Code
+                </span>
+                <p className="mt-1 font-mono text-sm font-semibold tabular-nums text-white">
+                  {formatCompact(snapshot.claude.today.totalTokens)}
+                  <span className="ml-1 font-sans text-[10px] font-normal text-muted">
+                    today
+                  </span>
+                </p>
+              </div>
+            ) : null}
+            {snapshot.codex ? (
+              <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2">
+                <span className="inline-flex items-center gap-1.5 text-[11px] text-muted">
+                  <Icon name="codex" className="h-3.5 w-3.5" />
+                  OpenAI Codex
+                </span>
+                <p className="mt-1 font-mono text-sm font-semibold tabular-nums text-white">
+                  {formatCompact(snapshot.codex.today.totalTokens)}
+                  <span className="ml-1 font-sans text-[10px] font-normal text-muted">
+                    today
+                  </span>
+                </p>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+
         <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] text-muted">
           <span className="inline-flex items-center gap-1.5">
             <Icon name="zap" className="h-3 w-3 text-warning" />
@@ -475,12 +573,12 @@ function FeatureSection() {
             Features
           </p>
           <h2 className="mt-3 text-4xl font-semibold tracking-tight text-white sm:text-5xl">
-            Understand your Local AI usage at a glance
+            Every source, one private view
           </h2>
           <p className="mt-3 text-base leading-8 text-muted sm:text-lg">
-            TokenFlow turns raw request logs into the numbers that matter:
-            tokens, context, cache efficiency, model mix, throughput, balance,
-            and export-ready history.
+            TokenFlow turns local request logs and coding-agent transcripts into
+            the numbers that matter: tokens, cache efficiency, model mix,
+            throughput, plan limits, balances, and export-ready history.
           </p>
         </div>
 
@@ -501,6 +599,75 @@ function FeatureSection() {
               </p>
             </div>
           ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function ProvidersSection() {
+  return (
+    <section
+      id="providers"
+      className="scroll-mt-20 border-t border-white/[0.06] py-12 sm:py-16"
+    >
+      <div className="mx-auto max-w-7xl px-5 lg:px-8">
+        <div className="mx-auto max-w-2xl text-center">
+          <p className="text-base font-semibold uppercase tracking-[0.18em] text-accent">
+            Providers & engines
+          </p>
+          <h2 className="mt-3 text-4xl font-semibold tracking-tight text-white sm:text-5xl">
+            Works with the tools you already use
+          </h2>
+          <p className="mt-3 text-base leading-8 text-muted sm:text-lg">
+            TokenFlow meets each tool where it already runs, Every calculation stays On-device. Nothing is uploaded.
+          </p>
+        </div>
+
+        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {PROVIDERS.map((provider) => (
+            <div
+              key={provider.name}
+              className="card flex flex-col p-5 transition-colors hover:border-white/[0.14] hover:bg-white/[0.03]"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="grid h-11 w-11 place-items-center rounded-xl bg-white/[0.04] text-ink ring-1 ring-white/[0.1]">
+                  <Icon name={provider.icon} className="h-5 w-5" />
+                </span>
+                <span className="rounded-full border border-white/[0.08] bg-white/[0.02] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">
+                  {provider.method}
+                </span>
+              </div>
+              <h3 className="mt-4 text-base font-semibold text-ink">
+                {provider.name}
+              </h3>
+              <p className="mt-2 text-[14px] leading-6 text-muted">
+                {provider.description}
+              </p>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-6 flex flex-col items-center gap-3 rounded-2xl border border-dashed border-white/[0.12] bg-white/[0.015] px-5 py-4 text-center sm:flex-row sm:text-left">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent/10 text-accent ring-1 ring-accent/20">
+            <Icon name="sparkles" className="h-5 w-5" />
+          </span>
+          <p className="min-w-0 flex-1 text-[14px] leading-6 text-muted">
+            <span className="font-medium text-ink">
+              More providers are coming.
+            </span>{" "}
+            Additional frontier API providers and local AI engines are on the
+            roadmap.
+          </p>
+          <a
+            href={`${GITHUB_URL}/issues`}
+            target="_blank"
+            rel="noreferrer"
+            className="btn-secondary shrink-0 px-3 py-1.5 text-[13px]"
+          >
+            Request a provider
+            <Icon name="external" className="h-3.5 w-3.5" />
+          </a>
         </div>
       </div>
     </section>
@@ -621,20 +788,20 @@ function Dots({
 function HowItWorks() {
   const steps = [
     {
-      title: "Point your client at the proxy",
+      title: "Local requests hit the proxy",
       description:
-        "When TokenFlow is running, use the loopback proxy URL in any of your Local AI clients",
+        "Point Ollama-compatible clients at the loopback URL. TokenFlow records token counts from the response stream without modifying it.",
       code: "http://127.0.0.1:11435",
     },
     {
-      title: "Keep working as usual",
+      title: "Coding agents are read locally",
       description:
-        "Requests pass through unchanged to Ollama. TokenFlow records the response stream without modifying it",
+        "Claude Code and Codex write transcripts to disk. TokenFlow indexes them in place, so no prompts or responses leave your machine.",
     },
     {
-      title: "Watch the dashboard fill in",
+      title: "One snapshot fills every card",
       description:
-        "Totals, model breakdowns, cache rates, throughput, and day-level charts update as your requests complete",
+        "Totals, model mix, cache, throughput, subscription limits, and provider balances update as you work.",
     },
   ];
 
@@ -649,7 +816,7 @@ function HowItWorks() {
             How it works
           </p>
           <h2 className="mt-3 text-4xl font-semibold tracking-tight text-white sm:text-5xl">
-            Three steps, no changes to Ollama.
+            Three steps. No workflow changes.
           </h2>
         </div>
 
@@ -683,7 +850,9 @@ function HowItWorks() {
             Loopback only
           </span>
           <span className="text-white/10">·</span>
-          <span>Your Ollama server stays untouched</span>
+          <span>Transcripts stay on your machine</span>
+          <span className="text-white/10">·</span>
+          <span>Your tools stay untouched</span>
           <span className="text-white/10">·</span>
           <a
             href={README_URL}
