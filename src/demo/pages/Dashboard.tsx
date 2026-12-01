@@ -1,5 +1,13 @@
 import { Suspense, lazy, useCallback, useMemo, useState } from "react";
 
+import { ClaudeCard } from "../components/ClaudeCard";
+import { ClaudeDetailsDialog } from "../components/ClaudeDetailsDialog";
+import { CodexCard } from "../components/CodexCard";
+import { CodexDetailsDialog } from "../components/CodexDetailsDialog";
+import {
+  CodingAgentTabs,
+  type CodingAgentKey,
+} from "../components/CodingAgentTabs";
 import { DeepSeekCard } from "../components/DeepSeekCard";
 import { Icon } from "../components/Icons";
 import { ModelBreakdown, type ModelTab } from "../components/ModelBreakdown";
@@ -7,6 +15,7 @@ import { ModelPlotCard } from "../components/ModelPlotCard";
 import { PerformanceStrip } from "../components/PerformanceStrip";
 import { RecentRequests } from "../components/RecentRequests";
 import { StatCard } from "../components/StatCard";
+import type { ChartRange } from "../lib/chartRange";
 import {
   dateKeyForMonthOffset,
   formatCompact,
@@ -58,6 +67,33 @@ export function Dashboard({
   // The selected day defaults to today and is always present: the day-detail
   // panel has no nullable state.
   const [selectedDate, setSelectedDate] = useState<string>(() => todayKey());
+  const [claudeRange, setClaudeRange] = useState<ChartRange>("day");
+  const [claudeDetailsOpen, setClaudeDetailsOpen] = useState(false);
+  const [codexRange, setCodexRange] = useState<ChartRange>("day");
+  const [codexDetailsOpen, setCodexDetailsOpen] = useState(false);
+  const [activeAgent, setActiveAgent] = useState<CodingAgentKey>(() => {
+    try {
+      const saved = localStorage.getItem("tokenflow.activeCodingAgent");
+      return saved === "codex" ? "codex" : "claude";
+    } catch {
+      return "claude";
+    }
+  });
+
+  const handleSelectAgent = useCallback((next: CodingAgentKey) => {
+    setActiveAgent(next);
+    try {
+      localStorage.setItem("tokenflow.activeCodingAgent", next);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const showDeepSeek = data.deepseekConfigured;
+  const showClaude = data.claude !== null;
+  const showCodex = data.codex !== null;
+  const hasCodingAgent = showClaude || showCodex;
+  const providerCount = Number(showDeepSeek) + Number(hasCodingAgent);
   const balance = data.latestBalance;
   const proxyUrl = data.proxy.bindAddress
     ? `http://${data.proxy.bindAddress}`
@@ -150,44 +186,55 @@ export function Dashboard({
         </div>
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          label="Input today"
-          value={formatCompact(data.totals.todayNewInputTokens)}
-          hint={`${formatNumber(data.totals.todayRequests)} Requests`}
-          icon={INPUT_ICON}
-          accent="teal"
-        />
-        <StatCard
-          label="Output today"
-          value={formatCompact(data.totals.todayOutputTokens)}
-          hint="Generated Tokens"
-          icon={OUTPUT_ICON}
-          accent="sky"
-          delay={0.05}
-        />
-        <StatCard
-          label="Cache hit rate"
-          value={formatPercent(data.totals.cacheHitRate)}
-          hint={`Today ${formatPercent(data.totals.todayCacheHitRate)} · token-weighted`}
-          icon={CACHE_ICON}
-          accent="violet"
-          delay={0.1}
-        />
-        <StatCard
-          label={`Last ${data.rangeDays} days`}
-          value={formatCompact(data.totals.totalTokens)}
-          hint={`New in ${formatCompact(
-            data.totals.newInputTokens,
-          )} · Out ${formatCompact(data.totals.outputTokens)}`}
-          icon={RANGE_ICON}
-          accent="amber"
-          delay={0.15}
-        />
+      <div className="space-y-2.5">
+        <h2 className="text-base font-semibold text-muted">
+          Local AI Usage Overview
+        </h2>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <StatCard
+            label="Input today"
+            value={formatCompact(data.totals.todayNewInputTokens)}
+            hint={`${formatNumber(data.totals.todayRequests)} Requests`}
+            icon={INPUT_ICON}
+            accent="teal"
+          />
+          <StatCard
+            label="Output today"
+            value={formatCompact(data.totals.todayOutputTokens)}
+            hint="Generated Tokens"
+            icon={OUTPUT_ICON}
+            accent="sky"
+            delay={0.05}
+          />
+          <StatCard
+            label="Cache hit rate"
+            value={formatPercent(data.totals.cacheHitRate)}
+            hint={`Today ${formatPercent(data.totals.todayCacheHitRate)} · token-weighted`}
+            icon={CACHE_ICON}
+            accent="violet"
+            delay={0.1}
+          />
+          <StatCard
+            label={`Last ${data.rangeDays} days`}
+            value={formatCompact(data.totals.totalTokens)}
+            hint={`New in ${formatCompact(
+              data.totals.newInputTokens,
+            )} · Out ${formatCompact(data.totals.outputTokens)}`}
+            icon={RANGE_ICON}
+            accent="amber"
+            delay={0.15}
+          />
+        </div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-5">
-        <div className="min-w-0 lg:col-span-3">
+      <div className="grid items-stretch gap-4 lg:grid-cols-5">
+        <div
+          className={
+            providerCount === 0
+              ? "min-w-0 lg:col-span-5"
+              : "min-w-0 lg:col-span-3"
+          }
+        >
           <Suspense fallback={<HeatmapSkeleton />}>
             <ActivityHeatmap
               daily={data.daily}
@@ -204,17 +251,108 @@ export function Dashboard({
             />
           </Suspense>
         </div>
-        <div className="min-w-0 lg:col-span-2">
-          <DeepSeekCard
-            balance={balance}
-            selectedDate={selectedDate}
-            onRefreshed={onRefresh}
-            onOpenSettings={onOpenSettings}
-            error={error}
-            refreshing={refreshing}
-          />
-        </div>
+        {providerCount > 0 ? (
+          <div className="flex flex-col gap-4 lg:col-span-2">
+            {showDeepSeek ? (
+              <DeepSeekCard
+                balance={balance}
+                selectedDate={selectedDate}
+                onRefreshed={onRefresh}
+                onOpenSettings={onOpenSettings}
+                error={error}
+                refreshing={refreshing}
+                compact={hasCodingAgent}
+              />
+            ) : null}
+            {showClaude && showCodex && data.claude && data.codex ? (
+              <div className="flex flex-1 flex-col gap-2">
+                <CodingAgentTabs
+                  active={activeAgent}
+                  onChange={handleSelectAgent}
+                  claude={data.claude}
+                  codex={data.codex}
+                />
+                <div
+                  key={activeAgent}
+                  className="flex flex-1 flex-col animate-[fade-up_0.18s_ease-out_both]"
+                >
+                  {activeAgent === "claude" ? (
+                    <ClaudeCard
+                      claude={data.claude}
+                      selectedDate={selectedDate}
+                      range={claudeRange}
+                      onRangeChange={setClaudeRange}
+                      refreshKey={data.revision}
+                      refreshing={refreshing}
+                      onRefresh={onRefresh}
+                      onOpenDetails={() => setClaudeDetailsOpen(true)}
+                      onOpenSettings={onOpenSettings}
+                      compact={showDeepSeek}
+                    />
+                  ) : (
+                    <CodexCard
+                      codex={data.codex}
+                      selectedDate={selectedDate}
+                      range={codexRange}
+                      onRangeChange={setCodexRange}
+                      refreshKey={data.revision}
+                      refreshing={refreshing}
+                      onRefresh={onRefresh}
+                      onOpenDetails={() => setCodexDetailsOpen(true)}
+                      onOpenSettings={onOpenSettings}
+                      compact={showDeepSeek}
+                    />
+                  )}
+                </div>
+              </div>
+            ) : data.claude ? (
+              <ClaudeCard
+                claude={data.claude}
+                selectedDate={selectedDate}
+                range={claudeRange}
+                onRangeChange={setClaudeRange}
+                refreshKey={data.revision}
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+                onOpenDetails={() => setClaudeDetailsOpen(true)}
+                onOpenSettings={onOpenSettings}
+                compact={showDeepSeek}
+              />
+            ) : data.codex ? (
+              <CodexCard
+                codex={data.codex}
+                selectedDate={selectedDate}
+                range={codexRange}
+                onRangeChange={setCodexRange}
+                refreshKey={data.revision}
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+                onOpenDetails={() => setCodexDetailsOpen(true)}
+                onOpenSettings={onOpenSettings}
+                compact={showDeepSeek}
+              />
+            ) : null}
+          </div>
+        ) : null}
       </div>
+
+      {showClaude ? (
+        <ClaudeDetailsDialog
+          open={claudeDetailsOpen}
+          onClose={() => setClaudeDetailsOpen(false)}
+          selectedDate={selectedDate}
+          initialRange={claudeRange}
+        />
+      ) : null}
+
+      {showCodex ? (
+        <CodexDetailsDialog
+          open={codexDetailsOpen}
+          onClose={() => setCodexDetailsOpen(false)}
+          selectedDate={selectedDate}
+          initialRange={codexRange}
+        />
+      ) : null}
 
       <PerformanceStrip
         selectedDate={selectedDate}

@@ -7,12 +7,10 @@ name: Deploy website
 # WEBSITE_BASE repository variable (for example /tokenflow-website/).
 
 on:
-  push:
-    branches: [main]
   repository_dispatch:
     types: [tokenflow-release]
   schedule:
-    - cron: "0 6 * * *"
+    - cron: "0 6 1,15 * *"
   workflow_dispatch:
 
 permissions:

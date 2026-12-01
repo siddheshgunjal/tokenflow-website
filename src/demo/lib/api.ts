@@ -1,5 +1,9 @@
 import {
   mockBalanceHistory,
+  mockClaudeDetails,
+  mockClaudeUsage,
+  mockCodexDetails,
+  mockCodexUsage,
   mockCoreSnapshot,
   mockDayUsageDetail,
   mockDeleteModelData,
@@ -13,6 +17,11 @@ import {
 } from "./mock";
 import type {
   BalanceSnapshot,
+  ClaudeDetails,
+  ClaudeDetailsTab,
+  ClaudeUsageRange,
+  CodexDetails,
+  CodexUsageRange,
   DashboardSummary,
   DayUsageDetail,
   ModelCatalogEntry,
@@ -23,6 +32,7 @@ import type {
   RequestExportResult,
   RequestFilterOptions,
   RequestFilters,
+  RequestSource,
   SpeedSummary,
 } from "./types";
 
@@ -80,6 +90,119 @@ export async function getSpeedSummary(
   return mockSpeedSummary(since, until);
 }
 
+export async function getClaudeUsage({
+  since,
+  until,
+  bucket,
+}: {
+  since: number;
+  until: number;
+  bucket: "hour" | "day";
+}): Promise<ClaudeUsageRange> {
+  await wait(100);
+  return mockClaudeUsage(since, until, bucket);
+}
+
+export async function getClaudeDetails({
+  since,
+  until,
+  tab,
+}: {
+  since: number;
+  until: number;
+  tab: ClaudeDetailsTab;
+}): Promise<ClaudeDetails> {
+  await wait(100);
+  return mockClaudeDetails(since, until, tab);
+}
+
+export async function exportClaudeDetails({
+  since,
+  until,
+  tab,
+}: {
+  since: number;
+  until: number;
+  tab: ClaudeDetailsTab;
+}): Promise<RequestExportResult> {
+  await wait(200);
+  const details = mockClaudeDetails(since, until, tab);
+  const header =
+    "tab,label,sublabel,total_tokens,cache_hit_rate,api_value_usd,turns,sessions";
+  const lines = details.rows.map((r) =>
+    [
+      tab,
+      JSON.stringify(r.label),
+      JSON.stringify(r.sublabel ?? ""),
+      r.totalTokens,
+      r.cacheHitRate.toFixed(4),
+      r.apiValueUsd.toFixed(6),
+      r.turns,
+      r.sessions,
+    ].join(","),
+  );
+  const fileName = `claude-${tab}.csv`;
+  triggerBlobDownload([header, ...lines].join("\n"), fileName);
+  return { path: fileName, fileName, rows: details.rows.length, since, until };
+}
+
+export async function getCodexUsage({
+  since,
+  until,
+  bucket,
+}: {
+  since: number;
+  until: number;
+  bucket: "hour" | "day";
+}): Promise<CodexUsageRange> {
+  await wait(100);
+  return mockCodexUsage(since, until, bucket);
+}
+
+export async function getCodexDetails({
+  since,
+  until,
+  tab,
+}: {
+  since: number;
+  until: number;
+  tab: ClaudeDetailsTab;
+}): Promise<CodexDetails> {
+  await wait(100);
+  return mockCodexDetails(since, until, tab);
+}
+
+export async function exportCodexDetails({
+  since,
+  until,
+  tab,
+}: {
+  since: number;
+  until: number;
+  tab: ClaudeDetailsTab;
+}): Promise<RequestExportResult> {
+  await wait(200);
+  const details = mockCodexDetails(since, until, tab);
+  const header =
+    "tab,label,sublabel,total_tokens,reasoning_tokens,cache_hit_rate,api_value_usd,turns,sessions";
+  const lines = details.rows.map((r) =>
+    [
+      tab,
+      JSON.stringify(r.label),
+      JSON.stringify(r.sublabel ?? ""),
+      r.totalTokens,
+      r.reasoningTokens,
+      r.cacheHitRate.toFixed(4),
+      r.apiValueUsd.toFixed(6),
+      r.turns,
+      r.sessions,
+    ].join(","),
+  );
+  const fileName = `codex-${tab}.csv`;
+  triggerBlobDownload([header, ...lines].join("\n"), fileName);
+  return { path: fileName, fileName, rows: details.rows.length, since, until };
+}
+
 export async function deleteModelData(
   models: string[],
 ): Promise<ModelMutationResult> {
@@ -96,9 +219,11 @@ export async function mergeModels(
 }
 
 /** Distinct models and endpoints for the export filter dropdowns. */
-export async function getRequestFilterOptions(): Promise<RequestFilterOptions> {
+export async function getRequestFilterOptions(
+  source: RequestSource = "ollama",
+): Promise<RequestFilterOptions> {
   await wait(80);
-  return mockRequestFilterOptions();
+  return mockRequestFilterOptions(source);
 }
 
 /** Live match count for the export dialog, with the resolved window. */
