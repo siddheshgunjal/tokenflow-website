@@ -282,8 +282,7 @@ function Hero() {
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[28rem] bg-[radial-gradient(800px_400px_at_50%_0%,rgba(0,212,192,0.12),transparent_70%),radial-gradient(700px_380px_at_80%_10%,rgba(47,107,255,0.08),transparent_70%)]" />
       <div className="relative mx-auto flex max-w-4xl flex-col items-center px-5 pb-12 pt-12 text-center lg:pb-16 lg:pt-16">
         <div className="inline-flex items-center gap-2 rounded-full border border-accent/20 bg-accent/[0.06] px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-accent">
-          <span className="h-1.5 w-1.5 rounded-full bg-accent shadow-[0_0_8px_rgba(0,212,192,0.8)]" />
-          Open source · {latestReleaseVersion} · Private by design
+          Open source · Private by design
         </div>
 
         <h1 className="mt-5 max-w-3xl text-5xl font-semibold leading-[1.05] tracking-tight text-white sm:text-6xl lg:text-7xl">
