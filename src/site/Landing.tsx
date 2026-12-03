@@ -79,14 +79,14 @@ const PROVIDERS: Array<{
   {
     icon: "claude",
     name: "Claude Code",
-    method: "Local transcripts",
+    method: "Local logs",
     description:
       "Projects, sessions, models, token totals, and opt-in subscription limits from JSONL transcripts.",
   },
   {
     icon: "codex",
     name: "OpenAI Codex",
-    method: "Local rollouts",
+    method: "Local logs",
     description:
       "Turns, reasoning tokens, plan limits, and reset credits from local rollout files.",
   },
@@ -619,7 +619,8 @@ function ProvidersSection() {
             Works with the tools you already use
           </h2>
           <p className="mt-3 text-base leading-8 text-muted sm:text-lg">
-            TokenFlow meets each tool where it already runs, Every calculation stays On-device. Nothing is uploaded.
+            TokenFlow meets each tool where it already runs, Every calculation
+            stays On-device. Nothing is uploaded.
           </p>
         </div>
 
@@ -631,7 +632,7 @@ function ProvidersSection() {
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="grid h-11 w-11 place-items-center rounded-xl bg-white/[0.04] text-ink ring-1 ring-white/[0.1]">
-                  <Icon name={provider.icon} className="h-5 w-5" />
+                  <Icon name={provider.icon} className="h-8 w-8" />
                 </span>
                 <span className="rounded-full border border-white/[0.08] bg-white/[0.02] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">
                   {provider.method}
