@@ -50,7 +50,7 @@ export function DemoApp() {
               </span>
             </div>
             <p className="text-sm text-muted">
-              Local telemetry from your Ollama proxy.
+              Local telemetry from your Ollama and Radiance proxies.
             </p>
           </div>
 

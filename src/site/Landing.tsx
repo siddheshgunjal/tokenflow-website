@@ -29,7 +29,7 @@ const FEATURES: Array<{
     icon: "monitor",
     title: "Every source, one dashboard",
     description:
-      "Ollama, Claude Code, Codex, and provider balances together in one private view.",
+      "Ollama and Radiance, Claude Code, Codex, and provider balances together in one private view.",
   },
   {
     icon: "activity",
@@ -63,39 +63,75 @@ const FEATURES: Array<{
   },
 ];
 
-const PROVIDERS: Array<{
+type ProviderCard = {
   icon: IconName;
   name: string;
   method: string;
   description: string;
+};
+
+/**
+ * Showcase groups for the Providers section. Local engines are captured
+ * through the loopback proxy; frontier providers are read from local
+ * transcripts or opt-in API sync. New integrations go in the matching
+ * group's items.
+ */
+const PROVIDER_GROUPS: Array<{
+  id: string;
+  label: string;
+  blurb: string;
+  items: ProviderCard[];
 }> = [
   {
-    icon: "ollama",
-    name: "Ollama",
-    method: "Loopback proxy",
-    description:
-      "Ollama server with per-request tokens, cache rates, and native or estimated tok/s.",
+    id: "local-engines",
+    label: "Local engines",
+    blurb:
+      "Loopback proxy · per-request tokens, cache rates, and tok/s. Nothing leaves your machine.",
+    items: [
+      {
+        icon: "ollama",
+        name: "Ollama",
+        method: "Loopback proxy",
+        description:
+          "Ollama server with per-request tokens, cache rates, and native or estimated tok/s.",
+      },
+      {
+        icon: "radiance",
+        name: "Radiance",
+        method: "Loopback proxy",
+        description:
+          "OpenAI-, Anthropic-, and llama-server-compatible proxy with per-request tokens, cache rates, and speed tracking.",
+      },
+    ],
   },
   {
-    icon: "claude",
-    name: "Claude Code",
-    method: "Local logs",
-    description:
-      "Projects, sessions, models, token totals, and opt-in subscription limits from JSONL transcripts.",
-  },
-  {
-    icon: "codex",
-    name: "OpenAI Codex",
-    method: "Local logs",
-    description:
-      "Turns, reasoning tokens, plan limits, and reset credits from local rollout files.",
-  },
-  {
-    icon: "deepseek",
-    name: "DeepSeek",
-    method: "Balance sync",
-    description:
-      "Account balance and day, week, or month trends, polled over HTTPS with a key stored in your OS keychain.",
+    id: "frontier-providers",
+    label: "Frontier providers",
+    blurb:
+      "Read from local transcripts, or opt-in sync over HTTPS. Keys stay in your keychain.",
+    items: [
+      {
+        icon: "claude",
+        name: "Claude Code",
+        method: "Local logs",
+        description:
+          "Projects, sessions, models, token totals, and opt-in subscription limits from JSONL transcripts.",
+      },
+      {
+        icon: "codex",
+        name: "OpenAI Codex",
+        method: "Local logs",
+        description:
+          "Turns, reasoning tokens, plan limits, and reset credits from local rollout files.",
+      },
+      {
+        icon: "deepseek",
+        name: "DeepSeek",
+        method: "Balance sync",
+        description:
+          "Account balance and day, week, or month trends, polled over HTTPS with a key stored in your OS keychain.",
+      },
+    ],
   },
 ];
 
@@ -206,13 +242,13 @@ function GettingStarted() {
     {
       title: "Launch TokenFlow",
       description:
-        "Launch the desktop app. It starts a loopback proxy for Ollama on",
+        "Launch the desktop app. It starts a loopback proxy for each local engine. Ollama listens on",
       code: "127.0.0.1:11435",
     },
     {
       title: "Connect local clients",
       description:
-        "Point any Ollama-compatible client at the proxy. Requests pass through unchanged.",
+        "Point any Ollama-, OpenAI-, or Anthropic-compatible client at the proxy. Requests pass through unchanged.",
       code: "http://127.0.0.1:11435",
     },
     {
@@ -241,8 +277,8 @@ function GettingStarted() {
             Setup in minutes.
           </h2>
           <p className="mt-3 text-base leading-8 text-muted sm:text-lg">
-            Ollama engines work through the proxy. Coding agents are detected
-            from their local files, and provider sync is always opt-in.
+            Ollama and Radiance work through the proxy. Coding agents are
+            detected from their local files, and provider sync is always opt-in.
           </p>
         </div>
 
@@ -309,7 +345,7 @@ function Hero() {
           <span className="mr-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted/70">
             Works with
           </span>
-          {PROVIDERS.map((provider) => (
+          {PROVIDER_GROUPS.flatMap((group) => group.items).map((provider) => (
             <span
               key={provider.name}
               className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.03] px-2.5 py-1 text-[13px] text-muted"
@@ -611,37 +647,51 @@ function ProvidersSection() {
       <div className="mx-auto max-w-7xl px-5 lg:px-8">
         <div className="mx-auto max-w-2xl text-center">
           <p className="text-base font-semibold uppercase tracking-[0.18em] text-accent">
-            Providers & engines
+            Engines & providers
           </p>
           <h2 className="mt-3 text-4xl font-semibold tracking-tight text-white sm:text-5xl">
             Works with the tools you already use
           </h2>
           <p className="mt-3 text-base leading-8 text-muted sm:text-lg">
-            TokenFlow meets each tool where it already runs, Every calculation
-            stays On-device. Nothing is uploaded.
+            TokenFlow meets each tool where it already runs. Every calculation
+            stays on-device. Nothing is uploaded.
           </p>
         </div>
 
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {PROVIDERS.map((provider) => (
-            <div
-              key={provider.name}
-              className="card flex flex-col p-5 transition-colors hover:border-white/[0.14] hover:bg-white/[0.03]"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="grid h-11 w-11 place-items-center rounded-xl bg-white/[0.04] text-ink ring-1 ring-white/[0.1]">
-                  <Icon name={provider.icon} className="h-8 w-8" />
-                </span>
-                <span className="rounded-full border border-white/[0.08] bg-white/[0.02] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">
-                  {provider.method}
-                </span>
+        <div className="mt-10 space-y-10">
+          {PROVIDER_GROUPS.map((group) => (
+            <div key={group.id}>
+              <div className="mx-auto max-w-2xl text-center">
+                <h3 className="text-sm font-semibold uppercase tracking-[0.16em] text-accent">
+                  {group.label}
+                </h3>
+                <p className="mt-2 text-[15px] leading-7 text-muted">
+                  {group.blurb}
+                </p>
               </div>
-              <h3 className="mt-4 text-base font-semibold text-ink">
-                {provider.name}
-              </h3>
-              <p className="mt-2 text-[14px] leading-6 text-muted">
-                {provider.description}
-              </p>
+              <div className="mt-5 flex flex-wrap justify-center gap-4">
+                {group.items.map((provider) => (
+                  <div
+                    key={provider.name}
+                    className="card flex w-full max-w-xs flex-col p-5 transition-colors hover:border-white/[0.14] hover:bg-white/[0.03] sm:w-[calc(50%-0.5rem)] lg:w-[calc(33.333%-0.667rem)]"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="grid h-11 w-11 place-items-center rounded-xl bg-white/[0.04] text-ink ring-1 ring-white/[0.1]">
+                        <Icon name={provider.icon} className="h-8 w-8" />
+                      </span>
+                      <span className="rounded-full border border-white/[0.08] bg-white/[0.02] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">
+                        {provider.method}
+                      </span>
+                    </div>
+                    <h3 className="mt-4 text-base font-semibold text-ink">
+                      {provider.name}
+                    </h3>
+                    <p className="mt-2 text-[14px] leading-6 text-muted">
+                      {provider.description}
+                    </p>
+                  </div>
+                ))}
+              </div>
             </div>
           ))}
         </div>
@@ -788,7 +838,7 @@ function HowItWorks() {
     {
       title: "Local requests hit the proxy",
       description:
-        "Point Ollama-compatible clients at the loopback URL. TokenFlow records token counts from the response stream without modifying it.",
+        "Point Ollama-, OpenAI-, or Anthropic-compatible clients at the loopback URL. TokenFlow records token counts from the response stream without modifying it.",
       code: "http://127.0.0.1:11435",
     },
     {
