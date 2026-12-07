@@ -15,9 +15,12 @@ export function DemoApp() {
   const { snapshot, error, refreshing, refresh } = useDemoSnapshot();
   const proxy = snapshot?.proxy ?? {
     running: false,
+    enabledCount: 0,
+    runningCount: 0,
     bindAddress: "",
     upstreamUrl: "",
     error: null,
+    engines: [],
   };
 
   // Rebuilds the stateful mock snapshot after a delete/merge so the cards,

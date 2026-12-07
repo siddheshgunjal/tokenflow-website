@@ -10,6 +10,7 @@ import {
   mockMergeModels,
   mockModelCatalog,
   mockModelPerformance,
+  mockModelUsageRange,
   mockSpeedSummary,
   mockRequestFilterOptions,
   mockCountRequests,
@@ -27,6 +28,8 @@ import type {
   ModelCatalogEntry,
   ModelMutationResult,
   ModelPerformance,
+  ModelRef,
+  ModelUsage,
   RefreshResult,
   RequestCount,
   RequestExportResult,
@@ -77,9 +80,21 @@ export async function getModelCatalog(): Promise<ModelCatalogEntry[]> {
   return mockModelCatalog();
 }
 
-export async function getModelPerformance(): Promise<ModelPerformance> {
+export async function getModelPerformance(
+  since?: number,
+  until?: number,
+): Promise<ModelPerformance> {
   await wait(120);
-  return mockModelPerformance();
+  return mockModelPerformance(since, until);
+}
+
+/** Per-model usage scoped to an arbitrary `[since, until)` window. */
+export async function getModelUsageRange(
+  since: number,
+  until: number,
+): Promise<ModelUsage[]> {
+  await wait(120);
+  return mockModelUsageRange(since, until);
 }
 
 export async function getSpeedSummary(
@@ -204,15 +219,15 @@ export async function exportCodexDetails({
 }
 
 export async function deleteModelData(
-  models: string[],
+  models: ModelRef[],
 ): Promise<ModelMutationResult> {
   await wait(180);
   return mockDeleteModelData(models);
 }
 
 export async function mergeModels(
-  sources: string[],
-  targetModel: string,
+  sources: ModelRef[],
+  targetModel: ModelRef,
 ): Promise<ModelMutationResult> {
   await wait(180);
   return mockMergeModels(sources, targetModel);
