@@ -547,12 +547,10 @@ function DemoSection() {
             <Icon name="shield" className="h-5 w-5 text-success" />
             No data leaves your browser
           </span>
-          {/*<span className="text-white/50">·</span>*/}
           <span className="inline-flex items-center gap-1.5">
             <Icon name="database" className="h-5 w-5 text-cyan-500" />
             Everything processed locally
           </span>
-          {/*<span className="text-white/50">·</span>*/}
           <span className="inline-flex items-center gap-1.5">
             <Icon name="terminal" className="h-5 w-5 text-accent" />
             No install or account required

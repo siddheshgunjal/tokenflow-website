@@ -1,19 +1,48 @@
 import {
+  Component,
   lazy,
   Suspense,
+  useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
+  type ReactNode,
 } from "react";
 
 import { Icon } from "../demo/components/Icons";
+import { GITHUB_RELEASES_URL } from "./downloads";
 
-const DemoApp = lazy(() =>
-  import("../demo/DemoApp").then((module) => ({
-    default: module.DemoApp,
-  })),
-);
+const createDemoApp = () =>
+  lazy(() =>
+    import("../demo/DemoApp").then((module) => ({
+      default: module.DemoApp,
+    })),
+  );
+
+class DemoErrorBoundary extends Component<
+  { children: ReactNode; onRetry: () => void },
+  { failed: boolean }
+> {
+  state: { failed: boolean } = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidCatch(error: unknown) {
+    // Keeps the failure diagnosable without telemetry or network calls.
+    console.error("TokenFlow demo failed to load:", error);
+  }
+
+  render() {
+    if (this.state.failed) {
+      return <DemoLoadFailure onRetry={this.props.onRetry} />;
+    }
+    return this.props.children;
+  }
+}
 
 const LOGICAL_WIDTH = 1280;
 const LOGICAL_HEIGHT = 800;
@@ -25,6 +54,12 @@ export function DemoEmbed() {
     typeof window === "undefined" ? LOGICAL_WIDTH : window.innerWidth,
   );
   const [shouldLoad, setShouldLoad] = useState(false);
+  // Bumped on retry so both the boundary (via key) and the lazy import
+  // (via useMemo) are recreated, giving the retry a fresh import promise.
+  const [demoKey, setDemoKey] = useState(0);
+
+  const DemoApp = useMemo(createDemoApp, [demoKey]);
+  const retryDemo = useCallback(() => setDemoKey((key) => key + 1), []);
 
   useLayoutEffect(() => {
     const node = wrapperRef.current;
@@ -99,9 +134,11 @@ export function DemoEmbed() {
                     transformOrigin: "top left",
                   }}
                 >
-                  <Suspense fallback={<DemoLoading />}>
-                    <DemoApp />
-                  </Suspense>
+                  <DemoErrorBoundary key={demoKey} onRetry={retryDemo}>
+                    <Suspense fallback={<DemoLoading />}>
+                      <DemoApp />
+                    </Suspense>
+                  </DemoErrorBoundary>
                 </div>
               </div>
             ) : (
@@ -194,6 +231,44 @@ function DemoLoading() {
         Loading demo…
       </div>
       <div className="flex-1 animate-pulse bg-white/[0.015]" />
+    </div>
+  );
+}
+
+function DemoLoadFailure({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-[#080d16] px-6 text-center">
+      <span className="grid h-12 w-12 place-items-center rounded-2xl bg-danger/10 text-danger ring-1 ring-danger/20">
+        <Icon name="alert" className="h-5 w-5" />
+      </span>
+      <div className="max-w-md">
+        <h3 className="text-xl font-semibold tracking-tight text-white">
+          The demo couldn't load
+        </h3>
+        <p className="mt-2 text-sm leading-6 text-muted">
+          Something went wrong while starting the dashboard preview. Try again,
+          or install the desktop app instead.
+        </p>
+      </div>
+      <div className="flex flex-wrap items-center justify-center gap-2">
+        <button
+          type="button"
+          onClick={onRetry}
+          className="btn-primary px-4 py-2 text-sm"
+        >
+          <Icon name="refresh" className="h-4 w-4" />
+          Try again
+        </button>
+        <a
+          href={GITHUB_RELEASES_URL}
+          target="_blank"
+          rel="noreferrer"
+          className="btn-secondary px-4 py-2 text-sm"
+        >
+          Get the desktop app
+          <Icon name="external" className="h-3.5 w-3.5" />
+        </a>
+      </div>
     </div>
   );
 }

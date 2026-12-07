@@ -32,9 +32,11 @@ npm run dev
 ## Deployment
 
 `.github/workflows/deploy-website.yml` deploys `dist/` to GitHub Pages (`public/CNAME` -> `token-flow.xyz`) on:
-- Pushes to `main`
 - `repository_dispatch` (`tokenflow-release`) triggered from `siddheshgunjal/TokenFlow` after release assets upload (configure `WEBSITE_DISPATCH_TOKEN` in `TokenFlow` secrets with a fine-grained PAT granting `Contents: Read and write` on `tokenflow-website`)
-- Daily scheduled sync and manual `workflow_dispatch`
+- Scheduled sync twice a month (the 1st and 15th at 06:00 UTC)
+- Manual `workflow_dispatch`
+
+`.github/workflows/ci.yml` runs `demo:check`, `typecheck`, and the production build on pull requests to `main`.
 
 ## License
 

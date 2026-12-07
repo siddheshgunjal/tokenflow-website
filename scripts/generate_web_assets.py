@@ -36,6 +36,16 @@ def make_icon(size: int) -> Image.Image:
     return icon
 
 
+# Browsers request /favicon.ico by default; without it they log a 404.
+FAVICON_SIZES = [(16, 16), (32, 32), (48, 48)]
+
+
+def make_favicon() -> Image.Image:
+    icon = make_icon(FAVICON_SIZES[-1][0])
+    icon.save(OUT / "favicon.ico", sizes=FAVICON_SIZES)
+    return icon
+
+
 def make_og_image() -> Image.Image:
     width, height = 1200, 630
     image = Image.new("RGBA", (width, height), CANVAS)
@@ -131,6 +141,7 @@ def main() -> None:
         (180, "apple-touch-icon.png"),
     ]:
         make_icon(size).save(OUT / name)
+    make_favicon()
     make_og_image().convert("RGB").save(OUT / "og-image.png", quality=95)
     print(f"Generated website assets in {OUT}")
 
