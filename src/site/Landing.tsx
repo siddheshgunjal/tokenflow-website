@@ -132,7 +132,7 @@ const PROVIDER_GROUPS: Array<{
       {
         icon: "copilot",
         name: "GitHub Copilot",
-        method: "Local logs + GitHub",
+        method: "Local logs",
         description:
           "Tokens, quota windows, and credit balances from VS Code-family sessions, CLI/Desktop state.",
       },
@@ -329,7 +329,7 @@ function Hero() {
   return (
     <section className="relative overflow-hidden border-b border-white/[0.06]">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[28rem] bg-[radial-gradient(800px_400px_at_50%_0%,rgba(0,212,192,0.12),transparent_70%),radial-gradient(700px_380px_at_80%_10%,rgba(47,107,255,0.08),transparent_70%)]" />
-      <div className="relative mx-auto flex max-w-4xl flex-col items-center px-5 pb-12 pt-12 text-center lg:pb-16 lg:pt-16">
+      <div className="relative mx-auto flex max-w-5xl flex-col items-center px-5 pb-12 pt-12 text-center lg:pb-16 lg:pt-16">
         <div className="inline-flex items-center gap-2 rounded-full border border-accent/20 bg-accent/[0.06] px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-accent">
           Open source · Private by design
         </div>
@@ -731,7 +731,7 @@ function ProvidersSection() {
             <span className="font-medium text-ink">
               More providers are coming.
             </span>{" "}
-            Additional frontier API providers and local AI engines are on the
+            Additional Local AI engines and frontier API providers are on the
             roadmap.
           </p>
           <a
