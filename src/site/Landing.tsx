@@ -29,7 +29,7 @@ const FEATURES: Array<{
     icon: "monitor",
     title: "Every source, one dashboard",
     description:
-      "Ollama and Radiance, Claude Code, Codex, and provider balances together in one private view.",
+      "Ollama and Radiance, Claude Code, Codex, GitHub Copilot, and provider balances together in one private view.",
   },
   {
     icon: "activity",
@@ -41,7 +41,7 @@ const FEATURES: Array<{
     icon: "clock",
     title: "Limits & pacing",
     description:
-      "Claude session and weekly windows, Codex limits and reset credits, plus pacing forecasts before you hit the wall.",
+      "Claude, Codex & Copilot quota and credits, and pacing forecasts before you hit the wall.",
   },
   {
     icon: "zap",
@@ -123,6 +123,13 @@ const PROVIDER_GROUPS: Array<{
         method: "Local logs",
         description:
           "Turns, reasoning tokens, plan limits, and reset credits from local rollout files.",
+      },
+      {
+        icon: "copilot",
+        name: "GitHub Copilot",
+        method: "Local logs + GitHub",
+        description:
+          "Tokens, quota windows, and credit balances from VS Code-family sessions, CLI/Desktop state.",
       },
       {
         icon: "deepseek",
@@ -252,14 +259,14 @@ function GettingStarted() {
       code: "http://127.0.0.1:11435",
     },
     {
-      title: "Enable Claude Code & Codex",
+      title: "Enable Claude Code, Codex & Copilot",
       description:
-        "Turn on coding-agent tracking in Settings. TokenFlow indexes their local transcripts automatically.",
+        "Turn on coding-agent tracking in Settings. TokenFlow indexes their local transcripts and sessions automatically.",
     },
     {
       title: "Opt in to limits & balances",
       description:
-        "Add a DeepSeek key for balance, or enable exact Claude and Codex subscription limits.",
+        "Add a DeepSeek key for balance, or enable exact Claude and Codex subscription limits and Copilot credits via GitHub sign-in.",
     },
   ];
 
@@ -475,8 +482,8 @@ function HeroPreview() {
           </span>
         </div>
 
-        {snapshot.claude || snapshot.codex ? (
-          <div className="mt-3 grid grid-cols-2 gap-2">
+        {snapshot.claude || snapshot.codex || snapshot.copilot ? (
+          <div className="mt-3 grid grid-cols-3 gap-2">
             {snapshot.claude ? (
               <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2">
                 <span className="inline-flex items-center gap-1.5 text-[11px] text-muted">
@@ -499,6 +506,20 @@ function HeroPreview() {
                 </span>
                 <p className="mt-1 font-mono text-sm font-semibold tabular-nums text-white">
                   {formatCompact(snapshot.codex.today.totalTokens)}
+                  <span className="ml-1 font-sans text-[10px] font-normal text-muted">
+                    today
+                  </span>
+                </p>
+              </div>
+            ) : null}
+            {snapshot.copilot ? (
+              <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2">
+                <span className="inline-flex items-center gap-1.5 text-[11px] text-muted">
+                  <Icon name="copilot" className="h-3.5 w-3.5" />
+                  GitHub Copilot
+                </span>
+                <p className="mt-1 font-mono text-sm font-semibold tabular-nums text-white">
+                  {formatCompact(snapshot.copilot.today.totalTokens)}
                   <span className="ml-1 font-sans text-[10px] font-normal text-muted">
                     today
                   </span>
@@ -844,12 +865,12 @@ function HowItWorks() {
     {
       title: "Coding agents are read locally",
       description:
-        "Claude Code and Codex write transcripts to disk. TokenFlow indexes them in place, so no prompts or responses leave your machine.",
+        "Claude Code, Codex, and Copilot write transcripts and session state to disk. TokenFlow indexes them in place, so no prompts or responses leave your machine.",
     },
     {
       title: "One snapshot fills every card",
       description:
-        "Totals, model mix, cache, throughput, subscription limits, and provider balances update as you work.",
+        "Totals, model mix, cache, throughput, subscription limits, and provider balances update as you work. No workflow changes, no extra steps, no telemetry.",
     },
   ];
 

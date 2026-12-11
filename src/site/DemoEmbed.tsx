@@ -202,11 +202,12 @@ function DemoPlaceholder({ onLaunch }: { onLaunch: () => void }) {
         <Icon name="activity" className="h-4 w-4" />
         Launch interactive demo
       </button>
-      <div className="relative grid w-full max-w-xl grid-cols-2 gap-2 sm:grid-cols-3">
+      <div className="relative grid w-full max-w-2xl grid-cols-2 gap-2 sm:grid-cols-4">
         {[
           "Local AI proxy",
           "Claude Code",
           "OpenAI Codex",
+          "GitHub Copilot",
           "Subscription limits",
           "DeepSeek balance",
           "Unified CSV export",
