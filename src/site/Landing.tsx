@@ -1,4 +1,12 @@
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { animate, motion, useInView, useReducedMotion } from "framer-motion";
 
 import logoMark from "../assets/logo-mark.png";
 import { Icon, type IconName } from "../demo/components/Icons";
@@ -163,10 +171,10 @@ export function Landing() {
       <main>
         <Hero />
         <DemoSection />
+        <MemorySection />
         <FeatureSection />
         <ProvidersSection />
         <GettingStarted />
-        <MemorySection />
         <HowItWorks />
         <DownloadSection onDownload={openDownload} />
       </main>
@@ -201,6 +209,9 @@ function SiteHeader() {
         </a>
 
         <nav className="hidden items-center gap-3 justify-self-center text-[13px] text-muted md:flex lg:gap-6 lg:text-sm">
+          <a href="#memory" className="transition-colors hover:text-ink">
+            Memory
+          </a>
           <a href="#features" className="transition-colors hover:text-ink">
             Features
           </a>
@@ -212,9 +223,6 @@ function SiteHeader() {
             className="transition-colors hover:text-ink"
           >
             Getting Started
-          </a>
-          <a href="#memory" className="transition-colors hover:text-ink">
-            Memory
           </a>
           <a href="#how-it-works" className="transition-colors hover:text-ink">
             How it works
@@ -749,9 +757,41 @@ function ProvidersSection() {
   );
 }
 
+/**
+ * Counts from 0 to `target` once `active` flips true. Uses the same easing
+ * language as the dot pop-ins so the row lands together.
+ */
+function useCountUp(target: number, active: boolean, duration = 2.8) {
+  const reduceMotion = useReducedMotion();
+  const [value, setValue] = useState(0);
+
+  useEffect(() => {
+    if (!active) return;
+    if (reduceMotion) {
+      setValue(target);
+      return;
+    }
+    const controls = animate(0, target, {
+      duration,
+      ease: [0.16, 1, 0.3, 1],
+      onUpdate: (latest) => setValue(Math.round(latest)),
+    });
+    return () => controls.stop();
+  }, [active, target, duration, reduceMotion]);
+
+  return value;
+}
+
 function MemorySection() {
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const inView = useInView(sectionRef, { once: true, amount: 0.25 });
+  const tokenFlowMB = useCountUp(60, inView);
+  const electronLowMB = useCountUp(300, inView, 3.5);
+  const electronHighMB = useCountUp(800, inView, 3.5);
+
   return (
     <section
+      ref={sectionRef}
       id="memory"
       className="scroll-mt-20 border-t border-white/[0.06] py-12 sm:py-16"
     >
@@ -777,21 +817,43 @@ function MemorySection() {
             subtitle="Typical background use"
             dots={
               <div className="flex w-full flex-wrap justify-center gap-1.5 lg:justify-start">
-                <Dots count={6} tone="accent" />
+                <Dots
+                  count={6}
+                  tone="accent"
+                  active={inView}
+                  stagger={0.24}
+                  delayBase={0.35}
+                />
               </div>
             }
-            value="~60"
+            value={<>~{tokenFlowMB}</>}
           />
           <MemoryRow
             name="Typical Electron app"
             subtitle="Grows with use"
             dots={
               <div className="flex w-full flex-wrap justify-center gap-1.5 lg:justify-start">
-                <Dots count={30} tone="solid" />
-                <Dots count={50} tone="faded" />
+                <Dots
+                  count={30}
+                  tone="solid"
+                  active={inView}
+                  stagger={0.05}
+                  delayBase={0.35}
+                />
+                <Dots
+                  count={50}
+                  tone="faded"
+                  active={inView}
+                  stagger={0.027}
+                  delayBase={1.9}
+                />
               </div>
             }
-            value="300–800"
+            value={
+              <>
+                {electronLowMB}–{electronHighMB}
+              </>
+            }
           />
         </div>
 
@@ -814,7 +876,7 @@ function MemoryRow({
   name: string;
   subtitle: string;
   dots: ReactNode;
-  value: string;
+  value: ReactNode;
 }) {
   return (
     <div className="grid gap-3 text-center lg:grid-cols-[12rem_1fr_auto] lg:items-center lg:gap-6 lg:text-left">
@@ -838,10 +900,19 @@ function MemoryRow({
 function Dots({
   count,
   tone,
+  active,
+  stagger,
+  delayBase = 0,
 }: {
   count: number;
   tone: "accent" | "solid" | "faded";
+  active: boolean;
+  /** Seconds between each dot's pop-in. */
+  stagger: number;
+  /** Seconds to wait before the first dot pops in. */
+  delayBase?: number;
 }) {
+  const reduceMotion = useReducedMotion();
   const color = {
     accent: "bg-accent",
     solid: "bg-ink/80",
@@ -851,9 +922,16 @@ function Dots({
   return (
     <>
       {Array.from({ length: count }, (_, index) => (
-        <span
+        <motion.span
           key={`${tone}-${index}`}
           className={`h-2.5 w-2.5 rounded-full ${color}`}
+          initial={reduceMotion ? false : { opacity: 0, scale: 0 }}
+          animate={active ? { opacity: 1, scale: 1 } : undefined}
+          transition={{
+            duration: reduceMotion ? 0 : 0.7,
+            delay: delayBase + index * stagger,
+            ease: "easeOut",
+          }}
         />
       ))}
     </>
