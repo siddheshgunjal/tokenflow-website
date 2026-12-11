@@ -260,7 +260,7 @@ function GettingStarted() {
     {
       title: "Connect local clients",
       description:
-        "Point any Ollama-, OpenAI-, Anthropic-, or llama-server-compatible client at that engine's loopback URL. Requests pass through unchanged.",
+        "Point your clients at that engine's loopback URL. Requests pass through unchanged.",
       code: "http://127.0.0.1:11435",
     },
     {
@@ -865,7 +865,7 @@ function HowItWorks() {
     {
       title: "Local requests hit the proxy",
       description:
-        "Point Ollama-, OpenAI-, Anthropic-, or llama-server-compatible clients at each engine's loopback URL. TokenFlow records token counts from the response stream without modifying it.",
+        "Point your local clients at each engine's loopback URL. TokenFlow records token counts from the response stream without modifying it.",
       code: "http://127.0.0.1:11435",
     },
     {
