@@ -12,7 +12,8 @@ import { Dashboard } from "./pages/Dashboard";
  * desktop-only actions are disabled.
  */
 export function DemoApp() {
-  const { snapshot, error, refreshing, refresh } = useDemoSnapshot();
+  const { snapshot, error, copilotError, refreshing, refresh } =
+    useDemoSnapshot();
   const proxy = snapshot?.proxy ?? {
     running: false,
     enabledCount: 0,
@@ -117,6 +118,7 @@ export function DemoApp() {
                 onOpenSettings={() => undefined}
                 onRefresh={() => void refresh()}
                 error={error}
+                copilotError={copilotError}
                 refreshing={refreshing}
                 onModelsChanged={handleModelsChanged}
               />

@@ -11,11 +11,13 @@ import type { DashboardSummary } from "./types";
 export function useDemoSnapshot(): {
   snapshot: DashboardSummary | null;
   error: string | null;
+  copilotError: string | null;
   refreshing: boolean;
   refresh: () => Promise<void>;
 } {
   const [snapshot, setSnapshot] = useState<DashboardSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [copilotError, setCopilotError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const refreshingRef = useRef(false);
 
@@ -44,6 +46,7 @@ export function useDemoSnapshot(): {
       const result = await refreshCore();
       setSnapshot(result.snapshot);
       setError(result.deepseekError);
+      setCopilotError(result.copilotBillingError);
     } catch (err) {
       setError(String(err));
     } finally {
@@ -52,5 +55,5 @@ export function useDemoSnapshot(): {
     }
   }, []);
 
-  return { snapshot, error, refreshing, refresh };
+  return { snapshot, error, copilotError, refreshing, refresh };
 }

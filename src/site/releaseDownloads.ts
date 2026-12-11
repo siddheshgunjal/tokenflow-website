@@ -2,66 +2,66 @@
 import type { ReleaseDownloads } from "./downloads";
 
 export const latestReleaseDownloads: ReleaseDownloads = {
-  "tag": "v0.3.5",
-  "releaseUrl": "https://github.com/siddheshgunjal/TokenFlow/releases/tag/v0.3.5",
-  "publishedAt": "2026-12-04T16:16:04Z",
+  "tag": "v0.4.1",
+  "releaseUrl": "https://github.com/siddheshgunjal/TokenFlow/releases/tag/v0.4.1",
+  "publishedAt": "2026-12-07T15:17:37Z",
   "prerelease": false,
   "linux": {
     "x86_64": {
       "appimage": {
-        "url": "https://github.com/siddheshgunjal/TokenFlow/releases/download/v0.3.5/TokenFlow-0.3.5-linux-x86_64.AppImage",
-        "size": 89688568
+        "url": "https://github.com/siddheshgunjal/TokenFlow/releases/download/v0.4.1/TokenFlow-0.4.1-linux-x86_64.AppImage",
+        "size": 89721336
       },
       "deb": {
-        "url": "https://github.com/siddheshgunjal/TokenFlow/releases/download/v0.3.5/TokenFlow-0.3.5-linux-x86_64.deb",
-        "size": 12101388
+        "url": "https://github.com/siddheshgunjal/TokenFlow/releases/download/v0.4.1/TokenFlow-0.4.1-linux-x86_64.deb",
+        "size": 12157684
       },
       "flatpak": {
-        "url": "https://github.com/siddheshgunjal/TokenFlow/releases/download/v0.3.5/TokenFlow-0.3.5-linux-x86_64.flatpak",
-        "size": 7470240
+        "url": "https://github.com/siddheshgunjal/TokenFlow/releases/download/v0.4.1/TokenFlow-0.4.1-linux-x86_64.flatpak",
+        "size": 7525240
       },
       "rpm": {
-        "url": "https://github.com/siddheshgunjal/TokenFlow/releases/download/v0.3.5/TokenFlow-0.3.5-linux-x86_64.rpm",
-        "size": 12076859
+        "url": "https://github.com/siddheshgunjal/TokenFlow/releases/download/v0.4.1/TokenFlow-0.4.1-linux-x86_64.rpm",
+        "size": 12133404
       }
     },
     "aarch64": {
       "appimage": {
-        "url": "https://github.com/siddheshgunjal/TokenFlow/releases/download/v0.3.5/TokenFlow-0.3.5-linux-aarch64.AppImage",
-        "size": 88021512
+        "url": "https://github.com/siddheshgunjal/TokenFlow/releases/download/v0.4.1/TokenFlow-0.4.1-linux-aarch64.AppImage",
+        "size": 88058376
       },
       "deb": {
-        "url": "https://github.com/siddheshgunjal/TokenFlow/releases/download/v0.3.5/TokenFlow-0.3.5-linux-aarch64.deb",
-        "size": 12414824
+        "url": "https://github.com/siddheshgunjal/TokenFlow/releases/download/v0.4.1/TokenFlow-0.4.1-linux-aarch64.deb",
+        "size": 12465672
       },
       "flatpak": {
-        "url": "https://github.com/siddheshgunjal/TokenFlow/releases/download/v0.3.5/TokenFlow-0.3.5-linux-aarch64.flatpak",
-        "size": 6714192
+        "url": "https://github.com/siddheshgunjal/TokenFlow/releases/download/v0.4.1/TokenFlow-0.4.1-linux-aarch64.flatpak",
+        "size": 6753240
       },
       "rpm": {
-        "url": "https://github.com/siddheshgunjal/TokenFlow/releases/download/v0.3.5/TokenFlow-0.3.5-linux-aarch64.rpm",
-        "size": 12398893
+        "url": "https://github.com/siddheshgunjal/TokenFlow/releases/download/v0.4.1/TokenFlow-0.4.1-linux-aarch64.rpm",
+        "size": 12443583
       }
     }
   },
   "macos": {
     "aarch64": {
-      "url": "https://github.com/siddheshgunjal/TokenFlow/releases/download/v0.3.5/TokenFlow-0.3.5-macos-aarch64.dmg",
-      "size": 9336845
+      "url": "https://github.com/siddheshgunjal/TokenFlow/releases/download/v0.4.1/TokenFlow-0.4.1-macos-aarch64.dmg",
+      "size": 9383887
     },
     "x86_64": {
-      "url": "https://github.com/siddheshgunjal/TokenFlow/releases/download/v0.3.5/TokenFlow-0.3.5-macos-x86_64.dmg",
-      "size": 9784709
+      "url": "https://github.com/siddheshgunjal/TokenFlow/releases/download/v0.4.1/TokenFlow-0.4.1-macos-x86_64.dmg",
+      "size": 9831592
     }
   },
   "windows": {
     "aarch64": {
-      "url": "https://github.com/siddheshgunjal/TokenFlow/releases/download/v0.3.5/TokenFlow-0.3.5-windows-aarch64-setup.exe",
-      "size": 5585461
+      "url": "https://github.com/siddheshgunjal/TokenFlow/releases/download/v0.4.1/TokenFlow-0.4.1-windows-aarch64-setup.exe",
+      "size": 5623363
     },
     "x86_64": {
-      "url": "https://github.com/siddheshgunjal/TokenFlow/releases/download/v0.3.5/TokenFlow-0.3.5-windows-x86_64-setup.exe",
-      "size": 6310145
+      "url": "https://github.com/siddheshgunjal/TokenFlow/releases/download/v0.4.1/TokenFlow-0.4.1-windows-x86_64-setup.exe",
+      "size": 6340010
     }
   }
 };

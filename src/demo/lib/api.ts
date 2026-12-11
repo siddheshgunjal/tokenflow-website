@@ -4,6 +4,10 @@ import {
   mockClaudeUsage,
   mockCodexDetails,
   mockCodexUsage,
+  mockCopilotBalanceHistory,
+  mockCopilotCreditSnapshot,
+  mockCopilotDetails,
+  mockCopilotUsage,
   mockCoreSnapshot,
   mockDayUsageDetail,
   mockDeleteModelData,
@@ -23,6 +27,9 @@ import type {
   ClaudeUsageRange,
   CodexDetails,
   CodexUsageRange,
+  CopilotCreditSnapshot,
+  CopilotDetails,
+  CopilotUsageRange,
   DashboardSummary,
   DayUsageDetail,
   ModelCatalogEntry,
@@ -54,7 +61,11 @@ export async function getCoreSnapshot(): Promise<DashboardSummary> {
 
 export async function refreshCore(): Promise<RefreshResult> {
   await wait(500);
-  return { snapshot: mockCoreSnapshot(), deepseekError: null };
+  return {
+    snapshot: mockCoreSnapshot(),
+    deepseekError: null,
+    copilotBillingError: null,
+  };
 }
 
 export async function getDayUsageDetail(date: string): Promise<DayUsageDetail> {
@@ -218,6 +229,82 @@ export async function exportCodexDetails({
   return { path: fileName, fileName, rows: details.rows.length, since, until };
 }
 
+export async function getCopilotUsage({
+  since,
+  until,
+  bucket,
+}: {
+  since: number;
+  until: number;
+  bucket: "hour" | "day";
+}): Promise<CopilotUsageRange> {
+  await wait(100);
+  return mockCopilotUsage(since, until, bucket);
+}
+
+export async function getCopilotDetails({
+  since,
+  until,
+  tab,
+}: {
+  since: number;
+  until: number;
+  tab: ClaudeDetailsTab;
+}): Promise<CopilotDetails> {
+  await wait(100);
+  return mockCopilotDetails(since, until, tab);
+}
+
+export async function exportCopilotDetails({
+  since,
+  until,
+  tab,
+}: {
+  since: number;
+  until: number;
+  tab: ClaudeDetailsTab;
+}): Promise<RequestExportResult> {
+  await wait(200);
+  const details = mockCopilotDetails(since, until, tab);
+  const header =
+    "tab,label,sublabel,source_kinds,total_tokens,reasoning_tokens,cache_hit_rate,api_value_usd,turns,sessions";
+  const lines = details.rows.map((r) =>
+    [
+      tab,
+      JSON.stringify(r.label),
+      JSON.stringify(r.sublabel ?? ""),
+      JSON.stringify(r.sourceKind ?? ""),
+      r.totalTokens,
+      r.reasoningTokens,
+      r.cacheHitRate.toFixed(4),
+      r.apiValueUsd.toFixed(6),
+      r.turns,
+      r.sessions,
+    ].join(","),
+  );
+  const fileName = `copilot-${tab}.csv`;
+  triggerBlobDownload([header, ...lines].join("\n"), fileName);
+  return { path: fileName, fileName, rows: details.rows.length, since, until };
+}
+
+/** Copilot credit balance history for the shared BalanceChart. */
+export async function getCopilotBalanceHistory({
+  since,
+  until,
+}: {
+  since: number;
+  until: number;
+}): Promise<BalanceSnapshot[]> {
+  await wait(120);
+  return mockCopilotBalanceHistory(since, until);
+}
+
+/** Forces an immediate Copilot billing poll (manual refresh). */
+export async function refreshCopilotBilling(): Promise<CopilotCreditSnapshot | null> {
+  await wait(400);
+  return mockCopilotCreditSnapshot();
+}
+
 export async function deleteModelData(
   models: ModelRef[],
 ): Promise<ModelMutationResult> {
@@ -274,6 +361,14 @@ function triggerBlobDownload(csv: string, fileName: string): void {
   anchor.click();
   anchor.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/**
+ * Opens a URL in the user's default browser. The demo has no Tauri shell, so
+ * this is a plain window open; callers already guard with their own fallback.
+ */
+export async function openExternal(url: string): Promise<void> {
+  window.open(url, "_blank", "noopener,noreferrer");
 }
 
 export async function copyText(value: string): Promise<boolean> {
