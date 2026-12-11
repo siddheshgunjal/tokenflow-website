@@ -74,12 +74,15 @@ type ProviderCard = {
  * Showcase groups for the Providers section. Local engines are captured
  * through the loopback proxy; frontier providers are read from local
  * transcripts or opt-in API sync. New integrations go in the matching
- * group's items.
+ * group's items; keep `lgCardWidth` in step with the group's item count
+ * so every row fills evenly.
  */
 const PROVIDER_GROUPS: Array<{
   id: string;
   label: string;
   blurb: string;
+  /** Card width at the lg breakpoint so the group's rows stay balanced. */
+  lgCardWidth: string;
   items: ProviderCard[];
 }> = [
   {
@@ -87,6 +90,7 @@ const PROVIDER_GROUPS: Array<{
     label: "Local engines",
     blurb:
       "Loopback proxy · per-request tokens, cache rates, and tok/s. Nothing leaves your machine.",
+    lgCardWidth: "lg:w-[calc(33.333%-0.667rem)]",
     items: [
       {
         icon: "ollama",
@@ -109,6 +113,7 @@ const PROVIDER_GROUPS: Array<{
     label: "Frontier providers",
     blurb:
       "Read from local transcripts, or opt-in sync over HTTPS. Keys stay in your keychain.",
+    lgCardWidth: "lg:w-[calc(25%-0.75rem)]",
     items: [
       {
         icon: "claude",
@@ -249,13 +254,13 @@ function GettingStarted() {
     {
       title: "Launch TokenFlow",
       description:
-        "Launch the desktop app. It starts a loopback proxy for each local engine. Ollama listens on",
+        "Launch the desktop app. It runs one loopback proxy per enabled local engine, each on its own port. Ollama's default proxy listens on",
       code: "127.0.0.1:11435",
     },
     {
       title: "Connect local clients",
       description:
-        "Point any Ollama-, OpenAI-, or Anthropic-compatible client at the proxy. Requests pass through unchanged.",
+        "Point any Ollama-, OpenAI-, Anthropic-, or llama-server-compatible client at that engine's loopback URL. Requests pass through unchanged.",
       code: "http://127.0.0.1:11435",
     },
     {
@@ -284,8 +289,9 @@ function GettingStarted() {
             Setup in minutes.
           </h2>
           <p className="mt-3 text-base leading-8 text-muted sm:text-lg">
-            Ollama and Radiance work through the proxy. Coding agents are
-            detected from their local files, and provider sync is always opt-in.
+            Each enabled local engine gets its own loopback proxy. Coding agents
+            are detected from their local files, and provider sync is always
+            opt-in.
           </p>
         </div>
 
@@ -694,7 +700,7 @@ function ProvidersSection() {
                 {group.items.map((provider) => (
                   <div
                     key={provider.name}
-                    className="card flex w-full max-w-xs flex-col p-5 transition-colors hover:border-white/[0.14] hover:bg-white/[0.03] sm:w-[calc(50%-0.5rem)] lg:w-[calc(33.333%-0.667rem)]"
+                    className={`card flex w-full max-w-xs flex-col p-5 transition-colors hover:border-white/[0.14] hover:bg-white/[0.03] sm:w-[calc(50%-0.5rem)] ${group.lgCardWidth}`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="grid h-11 w-11 place-items-center rounded-xl bg-white/[0.04] text-ink ring-1 ring-white/[0.1]">
@@ -859,7 +865,7 @@ function HowItWorks() {
     {
       title: "Local requests hit the proxy",
       description:
-        "Point Ollama-, OpenAI-, or Anthropic-compatible clients at the loopback URL. TokenFlow records token counts from the response stream without modifying it.",
+        "Point Ollama-, OpenAI-, Anthropic-, or llama-server-compatible clients at each engine's loopback URL. TokenFlow records token counts from the response stream without modifying it.",
       code: "http://127.0.0.1:11435",
     },
     {
