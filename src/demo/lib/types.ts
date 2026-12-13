@@ -40,7 +40,7 @@ export interface Totals {
   todayEstimatedRequests: number;
 }
 
-export type LocalEngine = "ollama" | "radiance";
+export type LocalEngine = "ollama" | "radiance" | "llamacpp" | "vllm";
 
 export interface ModelRef {
   engine: string;
@@ -199,6 +199,10 @@ export interface RefreshResult {
   copilotBillingError: string | null;
 }
 
+export type Page = "dashboard" | "settings";
+
+export type SettingsSection = "general" | "local-ai" | "frontier-ai" | "about";
+
 export interface Settings {
   ollamaEnabled: boolean;
   upstreamUrl: string;
@@ -206,11 +210,19 @@ export interface Settings {
   radianceEnabled: boolean;
   radianceUpstreamUrl: string;
   radianceProxyPort: number;
+  llamacppEnabled: boolean;
+  llamacppUpstreamUrl: string;
+  llamacppProxyPort: number;
+  vllmEnabled: boolean;
+  vllmUpstreamUrl: string;
+  vllmProxyPort: number;
   /**
    * Bind enabled local proxies to `0.0.0.0` so devices on the local network
    * can reach them. `false` (default) keeps proxies on `127.0.0.1` only.
    */
   proxyExposeLan: boolean;
+  /** Poll the DeepSeek balance endpoint. The saved key is kept when false. */
+  deepseekEnabled: boolean;
   deepseekPollIntervalSecs: number;
   deepseekBaseUrl: string;
   startMinimized: boolean;

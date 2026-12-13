@@ -20,6 +20,7 @@ export type IconName =
   | "grid"
   | "info"
   | "key"
+  | "llamacpp"
   | "monitor"
   | "ollama"
   | "power"
@@ -30,6 +31,7 @@ export type IconName =
   | "sparkles"
   | "terminal"
   | "trash"
+  | "vllm"
   | "wallet"
   | "x"
   | "zap";
@@ -141,6 +143,44 @@ const paths: Record<IconName, ReactNode> = {
       <path d="m17 6 3 3" />
       <path d="m15 8 3 3" />
     </>
+  ),
+  // Official llama.cpp mark: the logo (mark) part of
+  // https://github.com/ggml-org/llama-brand/blob/master/logo/svg/cover/llama-cpp/cover-llama-cpp-dark.svg
+  // — the two #FAFAFA paths verbatim; the nested viewBox is the mark's bbox
+  // in the source coordinate space. stroke="none" blocks the icon's
+  // inherited currentColor stroke from outlining the official geometry.
+  llamacpp: (
+    <svg viewBox="0 40 520 520" width="24" height="24" stroke="none">
+      <path
+        transform="translate(0 40) scale(0.866667)"
+        d="M600 392L504.249 558L504.137 557.929C487.252 584.069 458.193 600 426.864 600H120L240 392H600Z"
+        fill="#FAFAFA"
+      />
+      <path
+        transform="translate(0 40) scale(0.866667)"
+        d="M240 392H0L199.602 46.0254C216.032 17.5463 246.411 3.25756e-05 279.29 0H466.154L240 392Z"
+        fill="#FAFAFA"
+      />
+    </svg>
+  ),
+  // Official vLLM mark (the yellow/blue two-triangle V) from
+  // https://vllm.ai/vLLM-Full-Dark-Mode-Logo.svg — wordmark omitted so the
+  // mark reads at icon sizes. The nested viewBox is the mark's padded bbox in
+  // the source 384x192 coordinate space. stroke="none" blocks the icon's
+  // inherited currentColor stroke.
+  vllm: (
+    <svg viewBox="27.8 65 74 74" width="24" height="24" stroke="none">
+      <path
+        fill="#FDB515"
+        fillRule="evenodd"
+        d="m58.465023 81.84252l0 55.30709l-27.653543 -55.30709z"
+      />
+      <path
+        fill="#30A2FF"
+        fillRule="evenodd"
+        d="m58.46389 137.14961l21.72966 0l18.653542 -70.38583l-25.574806 13.461945z"
+      />
+    </svg>
   ),
   monitor: (
     <>

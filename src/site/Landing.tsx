@@ -348,8 +348,8 @@ function Hero() {
         </h1>
 
         <p className="mt-5 max-w-2xl text-lg leading-8 text-muted sm:text-xl">
-          A private, local-first dashboard for your AI usage. Track tokens,
-          cache, limits, balances, and history in one place.
+          A local-first dashboard for your local AI and frontier AI usage. Track
+          tokens, cache, limits, balances, and history - all in one place.
         </p>
 
         <div className="mt-7 flex w-full max-w-xs flex-col items-stretch justify-center gap-3 sm:max-w-none sm:flex-row sm:items-center">
