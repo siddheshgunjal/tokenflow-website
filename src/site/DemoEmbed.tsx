@@ -99,51 +99,54 @@ export function DemoEmbed() {
       {isMobile ? (
         <DesktopOnlyNotice />
       ) : (
-        <div className="card overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] px-4 py-3">
-            <div className="flex items-center gap-2 text-[13px]">
-              <span className="h-1.5 w-1.5 rounded-full bg-success shadow-[0_0_8px_rgba(34,197,95,0.7)]" />
-              <span className="font-medium text-ink">Interactive demo</span>
-              <span className="rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-xs text-muted">
-                Sample data
+        <div className="demo-glow relative">
+          <div className="demo-glow-aura" aria-hidden="true" />
+          <div className="card relative overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] px-4 py-3">
+              <div className="flex items-center gap-2 text-[13px]">
+                <span className="h-1.5 w-1.5 rounded-full bg-success shadow-[0_0_8px_rgba(34,197,95,0.7)]" />
+                <span className="font-medium text-ink">Interactive demo</span>
+                <span className="rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-xs text-muted">
+                  Sample data
+                </span>
+              </div>
+              <span className="hidden text-[13px] text-muted sm:inline">
+                Nothing leaves your browser
               </span>
             </div>
-            <span className="hidden text-[13px] text-muted sm:inline">
-              Nothing leaves your browser
-            </span>
-          </div>
 
-          <div
-            className="relative w-full overflow-hidden bg-canvas"
-            style={{ height: viewportHeight }}
-          >
-            {shouldLoad ? (
-              <div
-                className="relative"
-                style={{
-                  width: LOGICAL_WIDTH * scale,
-                  height: LOGICAL_HEIGHT * scale,
-                }}
-              >
+            <div
+              className="relative w-full overflow-hidden bg-canvas"
+              style={{ height: viewportHeight }}
+            >
+              {shouldLoad ? (
                 <div
-                  className="absolute left-0 top-0"
+                  className="relative"
                   style={{
-                    width: LOGICAL_WIDTH,
-                    height: LOGICAL_HEIGHT,
-                    transform: `scale(${scale})`,
-                    transformOrigin: "top left",
+                    width: LOGICAL_WIDTH * scale,
+                    height: LOGICAL_HEIGHT * scale,
                   }}
                 >
-                  <DemoErrorBoundary key={demoKey} onRetry={retryDemo}>
-                    <Suspense fallback={<DemoLoading />}>
-                      <DemoApp />
-                    </Suspense>
-                  </DemoErrorBoundary>
+                  <div
+                    className="absolute left-0 top-0"
+                    style={{
+                      width: LOGICAL_WIDTH,
+                      height: LOGICAL_HEIGHT,
+                      transform: `scale(${scale})`,
+                      transformOrigin: "top left",
+                    }}
+                  >
+                    <DemoErrorBoundary key={demoKey} onRetry={retryDemo}>
+                      <Suspense fallback={<DemoLoading />}>
+                        <DemoApp />
+                      </Suspense>
+                    </DemoErrorBoundary>
+                  </div>
                 </div>
-              </div>
-            ) : (
-              <DemoPlaceholder onLaunch={() => setShouldLoad(true)} />
-            )}
+              ) : (
+                <DemoPlaceholder onLaunch={() => setShouldLoad(true)} />
+              )}
+            </div>
           </div>
         </div>
       )}

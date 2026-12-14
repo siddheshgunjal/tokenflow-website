@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -37,7 +38,7 @@ const FEATURES: Array<{
     icon: "monitor",
     title: "Every source, one dashboard",
     description:
-      "Ollama and Radiance, Claude Code, Codex, GitHub Copilot, and provider balances together in one private view.",
+      "Ollama, Radiance, llama.cpp, and vLLM, plus Claude Code, Codex, and GitHub Copilot — all together in one private view.",
   },
   {
     icon: "activity",
@@ -98,7 +99,7 @@ const PROVIDER_GROUPS: Array<{
     label: "Local engines",
     blurb:
       "Loopback proxy · per-request tokens, cache rates, and tok/s. Nothing leaves your machine.",
-    lgCardWidth: "lg:w-[calc(33.333%-0.667rem)]",
+    lgCardWidth: "lg:w-[calc(25%-0.75rem)]",
     items: [
       {
         icon: "ollama",
@@ -113,6 +114,20 @@ const PROVIDER_GROUPS: Array<{
         method: "Loopback proxy",
         description:
           "OpenAI-, Anthropic-, and llama-server-compatible proxy with per-request tokens, cache rates, and speed tracking.",
+      },
+      {
+        icon: "llamacpp",
+        name: "llama.cpp",
+        method: "Loopback proxy",
+        description:
+          "llama-server with per-request tokens, cache rates, and speed tracking for local GGUF models.",
+      },
+      {
+        icon: "vllm",
+        name: "vLLM",
+        method: "Loopback proxy",
+        description:
+          "OpenAI-compatible vLLM server with per-request tokens, cache rates, and speed tracking.",
       },
     ],
   },
@@ -284,10 +299,7 @@ function GettingStarted() {
   ];
 
   return (
-    <section
-      id="getting-started"
-      className="scroll-mt-20 border-t border-white/[0.06] py-12 sm:py-16"
-    >
+    <section id="getting-started" className="scroll-mt-20 py-12 sm:py-16">
       <div className="mx-auto max-w-7xl px-5 lg:px-8">
         <div className="mx-auto max-w-2xl text-center">
           <p className="text-base font-semibold uppercase tracking-[0.18em] text-accent">
@@ -335,15 +347,15 @@ function Hero() {
   const os = detectOS();
 
   return (
-    <section className="relative overflow-hidden border-b border-white/[0.06]">
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-[28rem] bg-[radial-gradient(800px_400px_at_50%_0%,rgba(0,212,192,0.12),transparent_70%),radial-gradient(700px_380px_at_80%_10%,rgba(47,107,255,0.08),transparent_70%)]" />
+    <section className="site-hero relative overflow-hidden">
+      <div className="site-hero-halo" aria-hidden="true" />
       <div className="relative mx-auto flex max-w-5xl flex-col items-center px-5 pb-12 pt-12 text-center lg:pb-16 lg:pt-16">
         <div className="inline-flex items-center gap-2 rounded-full border border-accent/20 bg-accent/[0.06] px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-accent">
           Open source · Private by design
         </div>
 
-        <h1 className="mt-5 max-w-3xl text-5xl font-semibold leading-[1.05] tracking-tight text-white sm:text-6xl lg:text-7xl">
-          Know exactly where your <span className="text-accent">tokens</span>{" "}
+        <h1 className="mt-5 max-w-4xl text-6xl font-semibold leading-[1.05] tracking-tight text-white sm:text-7xl lg:text-8xl">
+          Know exactly where your <span className="hero-accent">tokens</span>{" "}
           go.
         </h1>
 
@@ -362,24 +374,7 @@ function Hero() {
           </a>
         </div>
 
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
-          <span className="mr-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted/70">
-            Works with
-          </span>
-          {PROVIDER_GROUPS.flatMap((group) => group.items).map((provider) => (
-            <span
-              key={provider.name}
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.03] px-2.5 py-1 text-[13px] text-muted"
-            >
-              <Icon name={provider.icon} className="h-4 w-4 text-ink" />
-              {provider.name}
-            </span>
-          ))}
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-white/[0.12] px-2.5 py-1 text-[13px] text-muted/80">
-            <Icon name="sparkles" className="h-3.5 w-3.5 text-accent" />
-            More soon
-          </span>
-        </div>
+        <WorksWith />
 
         <div className="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm text-muted">
           <span className="inline-flex items-center gap-1.5">
@@ -405,6 +400,149 @@ function Hero() {
         </div>
       </div>
     </section>
+  );
+}
+
+/**
+ * Hero "Works with" strip. Group labels sit inline as quiet prefixes beside
+ * their chips instead of stacked headings. Both groups loop as seamless
+ * marquees (new engines and providers keep the loop seamless). Both come
+ * from PROVIDER_GROUPS so the hero and the Providers section below never
+ * drift apart.
+ */
+function WorksWith() {
+  const reduceMotion = useReducedMotion();
+  const localEngines =
+    PROVIDER_GROUPS.find((group) => group.id === "local-engines")?.items ?? [];
+  const frontierProviders =
+    PROVIDER_GROUPS.find((group) => group.id === "frontier-providers")?.items ??
+    [];
+
+  return (
+    <div className="mt-6 w-full max-w-2xl">
+      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">
+        Works with
+      </p>
+
+      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink/70">
+          Local engines
+        </span>
+        {reduceMotion ? (
+          <div className="flex flex-wrap items-center gap-2">
+            {localEngines.map((provider) => (
+              <ProviderChip key={provider.name} provider={provider} />
+            ))}
+          </div>
+        ) : (
+          <div className="min-w-0 flex-1">
+            <MarqueeStrip items={localEngines} />
+          </div>
+        )}
+      </div>
+
+      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink/70">
+          Frontier
+        </span>
+        {reduceMotion ? (
+          <div className="flex flex-wrap items-center gap-2">
+            {frontierProviders.map((provider) => (
+              <ProviderChip key={provider.name} provider={provider} />
+            ))}
+          </div>
+        ) : (
+          <div className="min-w-0 flex-1">
+            <MarqueeStrip items={frontierProviders} reverse />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function ProviderChip({ provider }: { provider: ProviderCard }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.03] px-2.5 py-1 text-[13px] text-muted">
+      <Icon name={provider.icon} className="h-4 w-4 text-ink" />
+      {provider.name}
+    </span>
+  );
+}
+
+/** Constant marquee scroll speed in pixels/second. The loop duration is
+ *  derived from the measured track width, so every row — local engines and
+ *  frontier alike — scrolls at the same pace regardless of chip count. */
+const MARQUEE_PX_PER_SECOND = 30;
+
+/**
+ * Seamless marquee for the local-engine chips. The chip set is duplicated
+ * until it fills the strip twice over (measured, so engines can be added
+ * without touching this code); translating the track by -50% lands each
+ * copy exactly where the previous one was. Paused on hover. Set `reverse`
+ * to scroll right-to-left in the opposite direction at the same speed.
+ */
+function MarqueeStrip({
+  items,
+  reverse = false,
+}: {
+  items: ProviderCard[];
+  reverse?: boolean;
+}) {
+  const stripRef = useRef<HTMLDivElement | null>(null);
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const [copies, setCopies] = useState(2);
+  const [duration, setDuration] = useState(40);
+
+  useLayoutEffect(() => {
+    const strip = stripRef.current;
+    const track = trackRef.current;
+    if (!strip || !track) return;
+
+    const update = () => {
+      const setWidth =
+        track.firstElementChild?.getBoundingClientRect().width ?? 0;
+      if (!setWidth || !strip.clientWidth) return;
+      const nextCopies = Math.max(
+        2,
+        2 * Math.ceil(strip.clientWidth / setWidth),
+      );
+      setCopies(nextCopies);
+      // One loop travels half the track (= nextCopies / 2 chip sets); scale
+      // the duration to that distance so the scroll speed stays constant.
+      const loopDistance = (nextCopies / 2) * setWidth;
+      setDuration(loopDistance / MARQUEE_PX_PER_SECOND);
+    };
+
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(strip);
+    return () => observer.disconnect();
+  }, [items]);
+
+  return (
+    <div ref={stripRef} className="works-marquee overflow-hidden py-1">
+      <div
+        ref={trackRef}
+        className={`works-marquee-track flex w-max${reverse ? " works-marquee-track-reverse" : ""}`}
+        style={{ animationDuration: `${duration.toFixed(2)}s` }}
+      >
+        {Array.from({ length: copies }).map((_, copyIndex) => (
+          <div
+            key={copyIndex}
+            aria-hidden={copyIndex > 0}
+            className="flex shrink-0 items-center gap-2 pr-2"
+          >
+            {items.map((provider) => (
+              <ProviderChip
+                key={`${copyIndex}-${provider.name}`}
+                provider={provider}
+              />
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -592,10 +730,7 @@ function MiniStat({
 
 function DemoSection() {
   return (
-    <section
-      id="demo"
-      className="scroll-mt-20 border-b border-white/[0.06] py-12 sm:py-16"
-    >
+    <section id="demo" className="scroll-mt-20 py-12 sm:py-16">
       <div className="mx-auto max-w-[1408px] px-5 lg:px-8">
         <div className="mx-auto max-w-2xl text-center">
           <p className="text-base font-semibold uppercase tracking-[0.18em] text-accent">
@@ -675,10 +810,7 @@ function FeatureSection() {
 
 function ProvidersSection() {
   return (
-    <section
-      id="providers"
-      className="scroll-mt-20 border-t border-white/[0.06] py-12 sm:py-16"
-    >
+    <section id="providers" className="scroll-mt-20 py-12 sm:py-16">
       <div className="mx-auto max-w-7xl px-5 lg:px-8">
         <div className="mx-auto max-w-2xl text-center">
           <p className="text-base font-semibold uppercase tracking-[0.18em] text-accent">
@@ -793,7 +925,7 @@ function MemorySection() {
     <section
       ref={sectionRef}
       id="memory"
-      className="scroll-mt-20 border-t border-white/[0.06] py-12 sm:py-16"
+      className="scroll-mt-20 py-12 sm:py-16"
     >
       <div className="mx-auto max-w-5xl px-5 lg:px-8">
         <div className="mx-auto max-w-2xl text-center">
@@ -959,10 +1091,7 @@ function HowItWorks() {
   ];
 
   return (
-    <section
-      id="how-it-works"
-      className="scroll-mt-20 border-t border-white/[0.06] py-12 sm:py-16"
-    >
+    <section id="how-it-works" className="scroll-mt-20 py-12 sm:py-16">
       <div className="mx-auto max-w-5xl px-5 lg:px-8">
         <div className="mx-auto max-w-2xl text-center">
           <p className="text-base font-semibold uppercase tracking-[0.18em] text-accent">
@@ -1048,10 +1177,7 @@ function DownloadSection({
   ];
 
   return (
-    <section
-      id="download"
-      className="scroll-mt-20 border-t border-white/[0.06] py-12 sm:py-16"
-    >
+    <section id="download" className="scroll-mt-20 py-12 sm:py-16">
       <div className="mx-auto max-w-5xl px-5 lg:px-8">
         <div className="mx-auto max-w-2xl text-center">
           <p className="text-base font-semibold uppercase tracking-[0.18em] text-accent">

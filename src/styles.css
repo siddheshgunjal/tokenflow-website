@@ -121,6 +121,185 @@ body {
     }
 }
 
+/* Hero "Works with" marquee: chips loop seamlessly, paused on hover. */
+.works-marquee {
+    -webkit-mask-image: linear-gradient(
+        90deg,
+        transparent,
+        #000 12%,
+        #000 88%,
+        transparent
+    );
+    mask-image: linear-gradient(
+        90deg,
+        transparent,
+        #000 12%,
+        #000 88%,
+        transparent
+    );
+}
+
+@keyframes works-marquee-scroll {
+    from {
+        transform: translateX(0);
+    }
+    to {
+        transform: translateX(-50%);
+    }
+}
+
+.works-marquee-track {
+    animation: works-marquee-scroll 40s linear infinite;
+    will-change: transform;
+}
+
+.works-marquee:hover .works-marquee-track {
+    animation-play-state: paused;
+}
+
+/* Frontier row scrolls in the opposite direction at the same constant
+   speed; the longhand overrides the shorthand's default direction. */
+.works-marquee-track-reverse {
+    animation-direction: reverse;
+}
+
+/* Animated gradient accent for the hero tagline's "tokens" word — mirrors
+   the TokenFlow app's about-section shimmer. Reduced motion is handled by
+   the global rule below. */
+.hero-accent {
+    background: linear-gradient(
+        100deg,
+        #00d4c0 0%,
+        #4de8d8 32%,
+        #c8fff8 50%,
+        #4de8d8 68%,
+        #00d4c0 100%
+    );
+    background-size: 220% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: hero-accent-shimmer 7s ease-in-out infinite;
+}
+
+@keyframes hero-accent-shimmer {
+    0%,
+    100% {
+        background-position: 0% 50%;
+    }
+    50% {
+        background-position: 100% 50%;
+    }
+}
+
+/* Hero background — mirrors the TokenFlow app's about-section hero: layered
+   radial glows over a subtle panel, a faint masked grid, and a slow-spinning
+   conic halo. Reduced motion is handled by the global rule below. */
+.site-hero {
+    position: relative;
+    isolation: isolate;
+    background:
+        radial-gradient(
+            720px 420px at 18% 0%,
+            rgba(0, 212, 192, 0.16),
+            transparent 65%
+        ),
+        radial-gradient(
+            640px 380px at 88% 10%,
+            rgba(47, 107, 255, 0.14),
+            transparent 62%
+        ),
+        linear-gradient(180deg, #0b131f 0%, #0a111c 45%, #070b14 100%);
+}
+
+.site-hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0.35;
+    background-image:
+        linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+    background-size: 44px 44px;
+    -webkit-mask-image: radial-gradient(
+        circle at 50% 30%,
+        black,
+        transparent 74%
+    );
+    mask-image: radial-gradient(circle at 50% 30%, black, transparent 74%);
+}
+
+.site-hero-halo {
+    position: absolute;
+    left: 50%;
+    top: 38%;
+    width: 28rem;
+    height: 28rem;
+    margin-left: -14rem;
+    margin-top: -14rem;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0.55;
+    filter: blur(46px);
+    background: conic-gradient(
+        from 0deg,
+        transparent 0deg,
+        rgba(0, 212, 192, 0.42) 70deg,
+        transparent 150deg,
+        rgba(47, 107, 255, 0.3) 230deg,
+        transparent 320deg
+    );
+    animation: site-hero-halo-spin 32s linear infinite;
+}
+
+@keyframes site-hero-halo-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* Ambient glow behind the interactive demo window — a soft teal/blue halo
+   echoing the hero palette. Rendered as a sibling behind the card (painted
+   first in DOM order) so it never clips against the card's overflow-hidden.
+   Reduced motion is handled by the global rule below. */
+.demo-glow-aura {
+    position: absolute;
+    inset: -3rem -4rem;
+    z-index: 0;
+    pointer-events: none;
+    border-radius: 3rem;
+    background: radial-gradient(
+        ellipse 68% 58% at 50% 50%,
+        rgba(0, 212, 192, 0.4),
+        rgba(47, 107, 255, 0.22) 55%,
+        transparent 82%
+    );
+    filter: blur(34px);
+    animation: demo-glow-breathe 9s ease-in-out infinite;
+}
+
+/* Rim light hugging the card edge so the glow reads even where the ambient
+   aura is thinnest. Unlayered rule, so it wins over .card's shadow-card. */
+.demo-glow > .card {
+    box-shadow:
+        0 0 0 1px rgba(0, 212, 192, 0.16),
+        0 0 26px rgba(0, 212, 192, 0.18),
+        0 0 90px rgba(47, 107, 255, 0.16),
+        0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+@keyframes demo-glow-breathe {
+    0%,
+    100% {
+        opacity: 0.7;
+    }
+    50% {
+        opacity: 1;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     html {
         scroll-behavior: auto;
