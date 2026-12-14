@@ -46,8 +46,9 @@ export function AboutSection({
           </h2>
 
           <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted sm:text-[15px]">
-            A local-first dashboard for local AI and frontier providers. Track
-            tokens, cache, limits, balances, and history — all on this device.
+            A local-first dashboard for your local AI and frontier AI usage.
+            Track tokens, cache, limits, balances, and history - all on this
+            device.
           </p>
 
           <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
