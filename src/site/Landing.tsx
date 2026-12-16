@@ -963,10 +963,10 @@ function ProviderRow({ group }: { group: (typeof PROVIDER_GROUPS)[number] }) {
   };
 
   const edgeButton =
-    "hidden h-9 w-9 shrink-0 place-items-center rounded-full border border-white/10 bg-canvas/90 text-muted backdrop-blur transition-colors hover:text-white disabled:pointer-events-none disabled:opacity-30 lg:grid";
+    "grid h-8 w-8 shrink-0 place-items-center rounded-full border border-white/10 bg-canvas/90 text-muted backdrop-blur transition-colors hover:text-white disabled:pointer-events-none disabled:opacity-30";
 
   return (
-    <div className="mt-5 flex items-center gap-2 lg:gap-3">
+    <div className="mt-5 -mx-3 flex items-center gap-2 lg:mx-0 lg:gap-3">
       <button
         type="button"
         aria-label={`Scroll ${group.label.toLowerCase()} to start`}
@@ -986,12 +986,12 @@ function ProviderRow({ group }: { group: (typeof PROVIDER_GROUPS)[number] }) {
         onPointerMove={onPointerMove}
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
-        className={`scrollbar-hidden flex min-w-0 flex-1 flex-wrap justify-center gap-4 pb-2 lg:flex-nowrap lg:justify-start lg:overflow-x-auto lg:pb-3 ${dragging || settling ? "" : "lg:snap-x lg:snap-mandatory"} ${dragging ? "cursor-grabbing select-none" : edges.overflowing ? "lg:cursor-grab" : ""}`}
+        className={`scrollbar-hidden flex min-w-0 flex-1 flex-nowrap justify-start gap-4 overflow-x-auto pb-2 lg:pb-3 ${dragging || settling ? "" : "snap-x snap-mandatory"} ${dragging ? "cursor-grabbing select-none" : edges.overflowing ? "cursor-grab" : ""}`}
       >
         {group.items.map((provider) => (
           <div
             key={provider.name}
-            className="card flex w-full max-w-xs flex-col p-5 transition-colors hover:border-white/[0.14] hover:bg-white/[0.03] sm:w-[calc(50%-0.5rem)] lg:w-[calc(25%-0.75rem)] lg:shrink-0 lg:snap-start"
+            className="card flex w-full shrink-0 snap-start flex-col p-5 transition-colors hover:border-white/[0.14] hover:bg-white/[0.03] sm:w-[calc(50%-0.5rem)] lg:w-[calc(25%-0.75rem)]"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="grid h-11 w-11 place-items-center rounded-xl bg-white/[0.04] text-ink ring-1 ring-white/[0.1]">
