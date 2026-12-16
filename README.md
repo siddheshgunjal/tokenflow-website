@@ -23,7 +23,7 @@ npm run dev
 
 - `npm run dev` — Start Vite dev server on port 5173
 - `npm run demo:check` — Verify `src/demo/` matches shared components/libs in `../TokenFlow/src/` and contains no desktop-only Tauri imports
-- `npm run demo:sync` — Copy updated shared files from `../TokenFlow/src/` into `src/demo/` (preserving demo-only overrides: `DemoApp.tsx`, `components/Sidebar.tsx`, `lib/api.ts`, `lib/useDemoSnapshot.ts`, `pages/About.tsx`)
+- `npm run demo:sync` — Copy updated shared files from `../TokenFlow/src/` into `src/demo/` (preserving demo-only overrides: `DemoApp.tsx`, `components/Sidebar.tsx`, `lib/api.ts`, `lib/mock.ts`, `lib/useDemoSnapshot.ts`, `pages/About.tsx`)
 - `npm run version:sync` — Refresh `src/site/releaseVersion.ts` and `src/site/releaseDownloads.ts` from `siddheshgunjal/TokenFlow` GitHub Releases
 - `npm run typecheck` — Run TypeScript typecheck (`tsc --noEmit`)
 - `npm run build` — Run `version:sync`, `demo:check`, `typecheck`, and `vite build`

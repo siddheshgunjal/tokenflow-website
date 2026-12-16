@@ -25,16 +25,20 @@ const DEMO_OVERRIDES = new Set([
   "DemoApp.tsx",
   "components/Sidebar.tsx",
   "lib/api.ts",
+  "lib/mock.ts",
   "lib/useDemoSnapshot.ts",
   "pages/About.tsx",
 ]);
 
 // Files under TokenFlow/src/{components,lib,pages} excluded from the
 // byte-identical parity comparison: desktop-app-only files and files the demo
-// adapts locally (each must also be listed in DEMO_OVERRIDES).
+// adapts locally (each must also be listed in DEMO_OVERRIDES). lib/mock.ts is
+// adapted here because the website's sample numbers are marketing-specific
+// (non-zero "today" stats, ~87% cache hit).
 const APP_ONLY = new Set([
   "components/Sidebar.tsx",
   "lib/api.ts",
+  "lib/mock.ts",
   "lib/useCoreSnapshot.ts",
   "pages/Settings.tsx",
   "pages/About.tsx",

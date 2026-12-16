@@ -120,7 +120,9 @@ function buildDaily(): DailyUsage[] {
       new Date().setDate(new Date().getDate() - offset),
     ).getDay();
     const weekendFactor = weekday === 0 || weekday === 6 ? 0.35 : 1;
-    const active = noise(seed) > 0.24;
+    // Today (offset 0) is always active so the marketing preview's "today"
+    // stats and streak are never zero.
+    const active = offset === 0 || noise(seed) > 0.24;
     const total = active
       ? Math.floor((700 + noise(seed + 11) * 16_000) * weekendFactor)
       : 0;
@@ -130,7 +132,8 @@ function buildDaily(): DailyUsage[] {
     const context = active
       ? newInput + Math.floor(newInput * (1.4 + noise(seed + 5) * 2.6)) + 512
       : 0;
-    const cached = Math.floor(context * (0.18 + noise(seed + 7) * 0.5));
+    // Cache-hit ratio mock centered near 87% for the marketing preview.
+    const cached = Math.floor(context * (0.84 + noise(seed + 7) * 0.06));
 
     daily.push({
       date: dateKeyDaysAgo(offset),
