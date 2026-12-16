@@ -26,14 +26,18 @@ const DEMO_OVERRIDES = new Set([
   "components/Sidebar.tsx",
   "lib/api.ts",
   "lib/useDemoSnapshot.ts",
+  "pages/About.tsx",
 ]);
 
-// Files under TokenFlow/src/{components,lib,pages} that belong only to the desktop app.
+// Files under TokenFlow/src/{components,lib,pages} excluded from the
+// byte-identical parity comparison: desktop-app-only files and files the demo
+// adapts locally (each must also be listed in DEMO_OVERRIDES).
 const APP_ONLY = new Set([
   "components/Sidebar.tsx",
   "lib/api.ts",
   "lib/useCoreSnapshot.ts",
   "pages/Settings.tsx",
+  "pages/About.tsx",
 ]);
 
 const SHARED_DIRS = ["components", "lib", "pages"];
@@ -143,7 +147,9 @@ if (!existsSync(appSrcRoot)) {
         mkdirSync(dirname(websiteFile), { recursive: true });
         copyFileSync(appFile, websiteFile);
         syncedCount += 1;
-        console.log(`synced ${websiteAssetRel} <- TokenFlow/src/${appAssetRel}`);
+        console.log(
+          `synced ${websiteAssetRel} <- TokenFlow/src/${appAssetRel}`,
+        );
       }
     } else if (
       !existsSync(websiteFile) ||

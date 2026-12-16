@@ -40,7 +40,8 @@ export interface Totals {
   todayEstimatedRequests: number;
 }
 
-export type LocalEngine = "ollama" | "radiance" | "llamacpp" | "vllm";
+export type LocalEngine =
+  "ollama" | "radiance" | "llamacpp" | "vllm" | "strata" | "magnitude";
 
 export interface ModelRef {
   engine: string;
@@ -199,9 +200,9 @@ export interface RefreshResult {
   copilotBillingError: string | null;
 }
 
-export type Page = "dashboard" | "settings";
+export type Page = "dashboard" | "settings" | "about";
 
-export type SettingsSection = "general" | "local-ai" | "frontier-ai" | "about";
+export type SettingsSection = "general" | "local-ai" | "frontier-ai";
 
 export interface Settings {
   ollamaEnabled: boolean;
@@ -216,6 +217,12 @@ export interface Settings {
   vllmEnabled: boolean;
   vllmUpstreamUrl: string;
   vllmProxyPort: number;
+  strataEnabled: boolean;
+  strataUpstreamUrl: string;
+  strataProxyPort: number;
+  magnitudeEnabled: boolean;
+  magnitudeUpstreamUrl: string;
+  magnitudeProxyPort: number;
   /**
    * Bind enabled local proxies to `0.0.0.0` so devices on the local network
    * can reach them. `false` (default) keeps proxies on `127.0.0.1` only.
