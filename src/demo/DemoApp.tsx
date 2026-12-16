@@ -51,8 +51,8 @@ export function DemoApp() {
               </span>
             </div>
             <p className="text-sm text-muted">
-              Local telemetry from your Ollama, Radiance, llama.cpp, and vLLM
-              proxies.
+              Local telemetry from your Ollama, Radiance, llama.cpp, vLLM,
+              Strata, and Magnitude proxies.
             </p>
           </div>
 

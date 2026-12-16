@@ -157,6 +157,16 @@ body {
     animation-play-state: paused;
 }
 
+/* Horizontal scrollers that lean on drag and edge buttons instead of a
+   visible scrollbar (Providers section rows). */
+.scrollbar-hidden {
+    scrollbar-width: none;
+}
+
+.scrollbar-hidden::-webkit-scrollbar {
+    display: none;
+}
+
 /* Frontier row scrolls in the opposite direction at the same constant
    speed; the longhand overrides the shorthand's default direction. */
 .works-marquee-track-reverse {

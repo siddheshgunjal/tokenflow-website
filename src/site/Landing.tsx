@@ -5,6 +5,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
 import { animate, motion, useInView, useReducedMotion } from "framer-motion";
@@ -38,7 +39,7 @@ const FEATURES: Array<{
     icon: "monitor",
     title: "Every source, one dashboard",
     description:
-      "Ollama, Radiance, llama.cpp, and vLLM, plus Claude Code, Codex, and GitHub Copilot — all together in one private view.",
+      "Ollama, Radiance, llama.cpp, vLLM, Strata, and Magnitude, plus Claude Code, Codex, and GitHub Copilot — all together in one private view.",
   },
   {
     icon: "activity",
@@ -83,15 +84,14 @@ type ProviderCard = {
  * Showcase groups for the Providers section. Local engines are captured
  * through the loopback proxy; frontier providers are read from local
  * transcripts or opt-in API sync. New integrations go in the matching
- * group's items; keep `lgCardWidth` in step with the group's item count
- * so every row fills evenly.
+ * group's items; every group renders as a single row that scrolls
+ * horizontally at lg (drag, snap, and edge buttons included), so cards
+ * keep their 4-across width no matter how many items a group holds.
  */
 const PROVIDER_GROUPS: Array<{
   id: string;
   label: string;
   blurb: string;
-  /** Card width at the lg breakpoint so the group's rows stay balanced. */
-  lgCardWidth: string;
   items: ProviderCard[];
 }> = [
   {
@@ -99,7 +99,6 @@ const PROVIDER_GROUPS: Array<{
     label: "Local engines",
     blurb:
       "Loopback proxy · per-request tokens, cache rates, and tok/s. Nothing leaves your machine.",
-    lgCardWidth: "lg:w-[calc(25%-0.75rem)]",
     items: [
       {
         icon: "ollama",
@@ -129,6 +128,20 @@ const PROVIDER_GROUPS: Array<{
         description:
           "OpenAI-compatible vLLM server with per-request tokens, cache rates, and speed tracking.",
       },
+      {
+        icon: "strata",
+        name: "Strata",
+        method: "Loopback proxy",
+        description:
+          "Strata server with OpenAI-, Anthropic-, and Responses-compatible APIs, per-request tokens, cache rates, and speed tracking.",
+      },
+      {
+        icon: "magnitude",
+        name: "Magnitude",
+        method: "Loopback proxy",
+        description:
+          "Magnitude server with OpenAI-, Anthropic-, and Responses-compatible APIs, per-request tokens, cache rates, and speed tracking.",
+      },
     ],
   },
   {
@@ -136,7 +149,6 @@ const PROVIDER_GROUPS: Array<{
     label: "Frontier providers",
     blurb:
       "Read from local transcripts, or opt-in sync over HTTPS. Keys stay in your keychain.",
-    lgCardWidth: "lg:w-[calc(25%-0.75rem)]",
     items: [
       {
         icon: "claude",
@@ -808,6 +820,212 @@ function FeatureSection() {
   );
 }
 
+/**
+ * One providers group as a single row that scrolls horizontally at lg. Mouse
+ * drag scrolls the row (touch keeps native momentum scrolling) with snap
+ * disabled mid-drag so the scroll follows the pointer 1:1 instead of stepping
+ * between snap points, then re-snaps on release. Edge buttons sit outside the
+ * scroll container — in the flex flow, never over the cards — and jump between
+ * the start and end. The buttons' slots are always reserved so every group's
+ * cards share an identical width; the buttons themselves only become visible
+ * while the row overflows (a group that fits shows empty gutters instead).
+ */
+function ProviderRow({ group }: { group: (typeof PROVIDER_GROUPS)[number] }) {
+  const scrollerRef = useRef<HTMLDivElement | null>(null);
+  const [edges, setEdges] = useState({
+    overflowing: false,
+    start: true,
+    end: true,
+  });
+  const [dragging, setDragging] = useState(false);
+  const drag = useRef({ active: false, startX: 0, startScroll: 0 });
+
+  const updateEdges = useCallback(() => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    const max = el.scrollWidth - el.clientWidth;
+    setEdges({
+      overflowing: max > 1,
+      start: el.scrollLeft <= 1,
+      end: el.scrollLeft >= max - 1,
+    });
+  }, []);
+
+  useLayoutEffect(() => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    updateEdges();
+    const observer = new ResizeObserver(updateEdges);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [updateEdges, group.items]);
+
+  const settleRaf = useRef<number | null>(null);
+  const [settling, setSettling] = useState(false);
+
+  const cancelSettle = useCallback(() => {
+    if (settleRaf.current !== null) {
+      cancelAnimationFrame(settleRaf.current);
+      settleRaf.current = null;
+    }
+    setSettling(false);
+  }, []);
+
+  useEffect(() => cancelSettle, [cancelSettle]);
+
+  // Nearest reachable snap point (card edge) for a desired offset, so the
+  // settle and the end button land on true snap positions.
+  const snapTarget = (el: HTMLDivElement, desired: number) => {
+    const max = el.scrollWidth - el.clientWidth;
+    const card = el.firstElementChild as HTMLElement | null;
+    const pitch = (card?.getBoundingClientRect().width ?? 0) + 16;
+    if (pitch <= 0 || max <= 0) return Math.min(Math.max(desired, 0), max);
+    let best = 0;
+    let bestDist = Infinity;
+    for (let i = 0; i < el.children.length; i += 1) {
+      const candidate = i * pitch;
+      if (candidate > max + 1) break;
+      const dist = Math.abs(candidate - desired);
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = candidate;
+      }
+    }
+    return Math.min(best, max);
+  };
+
+  // Eased scroll for the drag settle and edge buttons — slower and gentler
+  // than the browser's native smooth scroll.
+  const animateScrollTo = (target: number) => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    cancelSettle();
+    const start = el.scrollLeft;
+    const delta = target - start;
+    const reduce = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    if (reduce || Math.abs(delta) < 1) {
+      el.scrollLeft = target;
+      return;
+    }
+    setSettling(true);
+    const t0 = performance.now();
+    const duration = 650;
+    const ease = (t: number) => 1 - Math.pow(1 - t, 3);
+    const stepFrame = (now: number) => {
+      const p = Math.min((now - t0) / duration, 1);
+      el.scrollLeft = start + delta * ease(p);
+      if (p < 1) {
+        settleRaf.current = requestAnimationFrame(stepFrame);
+      } else {
+        settleRaf.current = null;
+        setSettling(false);
+      }
+    };
+    settleRaf.current = requestAnimationFrame(stepFrame);
+  };
+
+  // Drag-scroll for mouse pointers only; touch devices already scroll the
+  // row natively with momentum, so other pointer types are left to the
+  // browser. preventDefault stops text selection while dragging.
+  const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== "mouse" || event.button !== 0) return;
+    const el = scrollerRef.current;
+    if (!el) return;
+    cancelSettle();
+    drag.current = {
+      active: true,
+      startX: event.clientX,
+      startScroll: el.scrollLeft,
+    };
+    setDragging(true);
+    el.setPointerCapture(event.pointerId);
+    // preventDefault stops text selection mid-drag and suppresses the
+    // browser's click-focus, so a mouse drag never paints the focus ring;
+    // the region stays reachable via Tab for keyboard scrolling.
+    event.preventDefault();
+  };
+  const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!drag.current.active) return;
+    const el = scrollerRef.current;
+    if (!el) return;
+    el.scrollLeft =
+      drag.current.startScroll - (event.clientX - drag.current.startX);
+  };
+  const endDrag = () => {
+    if (!drag.current.active) return;
+    drag.current.active = false;
+    setDragging(false);
+    const el = scrollerRef.current;
+    if (!el) return;
+    animateScrollTo(snapTarget(el, el.scrollLeft));
+  };
+
+  const edgeButton =
+    "hidden h-9 w-9 shrink-0 place-items-center rounded-full border border-white/10 bg-canvas/90 text-muted backdrop-blur transition-colors hover:text-white disabled:pointer-events-none disabled:opacity-30 lg:grid";
+
+  return (
+    <div className="mt-5 flex items-center gap-2 lg:gap-3">
+      <button
+        type="button"
+        aria-label={`Scroll ${group.label.toLowerCase()} to start`}
+        disabled={edges.start}
+        onClick={() => animateScrollTo(0)}
+        className={`${edgeButton} ${edges.overflowing ? "" : "invisible"}`}
+      >
+        <Icon name="chevron-right" className="h-4 w-4 rotate-180" />
+      </button>
+      <div
+        ref={scrollerRef}
+        role="region"
+        aria-label={`${group.label} cards, horizontally scrollable`}
+        tabIndex={0}
+        onScroll={updateEdges}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
+        className={`scrollbar-hidden flex min-w-0 flex-1 flex-wrap justify-center gap-4 pb-2 lg:flex-nowrap lg:justify-start lg:overflow-x-auto lg:pb-3 ${dragging || settling ? "" : "lg:snap-x lg:snap-mandatory"} ${dragging ? "cursor-grabbing select-none" : edges.overflowing ? "lg:cursor-grab" : ""}`}
+      >
+        {group.items.map((provider) => (
+          <div
+            key={provider.name}
+            className="card flex w-full max-w-xs flex-col p-5 transition-colors hover:border-white/[0.14] hover:bg-white/[0.03] sm:w-[calc(50%-0.5rem)] lg:w-[calc(25%-0.75rem)] lg:shrink-0 lg:snap-start"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="grid h-11 w-11 place-items-center rounded-xl bg-white/[0.04] text-ink ring-1 ring-white/[0.1]">
+                <Icon name={provider.icon} className="h-8 w-8" />
+              </span>
+              <span className="rounded-full border border-white/[0.08] bg-white/[0.02] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">
+                {provider.method}
+              </span>
+            </div>
+            <h3 className="mt-4 text-base font-semibold text-ink">
+              {provider.name}
+            </h3>
+            <p className="mt-2 text-[14px] leading-6 text-muted">
+              {provider.description}
+            </p>
+          </div>
+        ))}
+      </div>
+      <button
+        type="button"
+        aria-label={`Scroll ${group.label.toLowerCase()} to end`}
+        disabled={edges.end}
+        onClick={() => {
+          const el = scrollerRef.current;
+          if (el) animateScrollTo(snapTarget(el, el.scrollWidth));
+        }}
+        className={`${edgeButton} ${edges.overflowing ? "" : "invisible"}`}
+      >
+        <Icon name="chevron-right" className="h-4 w-4" />
+      </button>
+    </div>
+  );
+}
+
 function ProvidersSection() {
   return (
     <section id="providers" className="scroll-mt-20 py-12 sm:py-16">
@@ -836,29 +1054,7 @@ function ProvidersSection() {
                   {group.blurb}
                 </p>
               </div>
-              <div className="mt-5 flex flex-wrap justify-center gap-4">
-                {group.items.map((provider) => (
-                  <div
-                    key={provider.name}
-                    className={`card flex w-full max-w-xs flex-col p-5 transition-colors hover:border-white/[0.14] hover:bg-white/[0.03] sm:w-[calc(50%-0.5rem)] ${group.lgCardWidth}`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="grid h-11 w-11 place-items-center rounded-xl bg-white/[0.04] text-ink ring-1 ring-white/[0.1]">
-                        <Icon name={provider.icon} className="h-8 w-8" />
-                      </span>
-                      <span className="rounded-full border border-white/[0.08] bg-white/[0.02] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">
-                        {provider.method}
-                      </span>
-                    </div>
-                    <h3 className="mt-4 text-base font-semibold text-ink">
-                      {provider.name}
-                    </h3>
-                    <p className="mt-2 text-[14px] leading-6 text-muted">
-                      {provider.description}
-                    </p>
-                  </div>
-                ))}
-              </div>
+              <ProviderRow group={group} />
             </div>
           ))}
         </div>
