@@ -39,7 +39,7 @@ const FEATURES: Array<{
     icon: "monitor",
     title: "Every source, one dashboard",
     description:
-      "Ollama, Radiance, llama.cpp, vLLM, Strata, and Magnitude, plus Claude Code, Codex, and GitHub Copilot — all together in one private view.",
+      "Ollama, Radiance, llama.cpp, vLLM, Strata, Magnitude, and Moltra, plus Claude Code, Codex, GitHub Copilot, Antigravity, Gemini CLI, OpenCode, and OpenRouter — all together in one private view.",
   },
   {
     icon: "activity",
@@ -51,7 +51,7 @@ const FEATURES: Array<{
     icon: "clock",
     title: "Limits & pacing",
     description:
-      "Claude, Codex & Copilot quota and credits, and pacing forecasts before you hit the wall.",
+      "Claude, Codex, Copilot, Antigravity & Gemini quota windows, plus DeepSeek, OpenCode & OpenRouter credit balances, with pacing forecasts before you hit the wall.",
   },
   {
     icon: "zap",
@@ -142,6 +142,13 @@ const PROVIDER_GROUPS: Array<{
         description:
           "Magnitude server with OpenAI-, Anthropic-, and Responses-compatible APIs, per-request tokens, cache rates, and speed tracking.",
       },
+      {
+        icon: "moltra",
+        name: "Moltra",
+        method: "Loopback proxy",
+        description:
+          "Pure-C LLM inference engine with per-request tokens, cache rates, and speed tracking.",
+      },
     ],
   },
   {
@@ -172,11 +179,39 @@ const PROVIDER_GROUPS: Array<{
           "Tokens, quota windows, and credit balances from VS Code-family sessions, CLI/Desktop state.",
       },
       {
+        icon: "antigravity",
+        name: "Antigravity",
+        method: "Local logs",
+        description:
+          "Turns, sessions, and models from local conversation stores, with opt-in quota windows from the app's RPC, the `agy` CLI, or Google sign-in.",
+      },
+      {
+        icon: "gemini",
+        name: "Gemini CLI",
+        method: "Local logs",
+        description:
+          "Sessions, models, and token totals from ~/.gemini session files, with opt-in quota polling via Google sign-in.",
+      },
+      {
         icon: "deepseek",
         name: "DeepSeek",
         method: "Balance sync",
         description:
           "Account balance and day, week, or month trends, polled over HTTPS with a key stored in your OS keychain.",
+      },
+      {
+        icon: "openrouter",
+        name: "OpenRouter",
+        method: "Balance sync",
+        description:
+          "Pay-as-you-go credits, key limits, and spend, polled over HTTPS with a key stored in your OS keychain.",
+      },
+      {
+        icon: "opencode",
+        name: "OpenCode",
+        method: "Local logs",
+        description:
+          "Sessions and token totals from the local OpenCode store, with opt-in Go quota and Zen credit balances.",
       },
     ],
   },
@@ -299,14 +334,14 @@ function GettingStarted() {
       code: "http://127.0.0.1:11435",
     },
     {
-      title: "Enable Claude Code, Codex & Copilot",
+      title: "Enable your coding agents",
       description:
-        "Turn on coding-agent tracking in Settings. TokenFlow indexes their local transcripts and sessions automatically.",
+        "Turn on coding-agent tracking in Settings. TokenFlow indexes Claude Code, Codex, Copilot, Antigravity, Gemini CLI, and OpenCode transcripts and sessions automatically.",
     },
     {
       title: "Opt in to limits & balances",
       description:
-        "Add a DeepSeek key for balance, or enable exact Claude and Codex subscription limits and Copilot credits via GitHub sign-in.",
+        "Add DeepSeek or OpenRouter keys for balances, sign in with Google for Antigravity and Gemini quota, or enable exact Claude and Codex limits and Copilot credits.",
     },
   ];
 
@@ -1277,7 +1312,7 @@ function HowItWorks() {
     {
       title: "Coding agents are read locally",
       description:
-        "Claude Code, Codex, and Copilot write transcripts and session state to disk. TokenFlow indexes them in place, so no prompts or responses leave your machine.",
+        "Claude Code, Codex, Copilot, Antigravity, Gemini CLI, and OpenCode write transcripts and session state to disk. TokenFlow indexes them in place, so no prompts or responses leave your machine.",
     },
     {
       title: "One snapshot fills every card",

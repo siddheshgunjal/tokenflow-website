@@ -16,9 +16,6 @@ import {
   mockGeminiDetails,
   mockGeminiUsage,
   mockMergeModels,
-  mockMistralBalanceHistory,
-  mockMistralDetails,
-  mockMistralUsage,
   mockModelCatalog,
   mockModelPerformance,
   mockModelUsageRange,
@@ -50,8 +47,6 @@ import type {
   GeminiDetails,
   GeminiUsageRange,
   LogExportResult,
-  MistralDetails,
-  MistralUsageRange,
   ModelCatalogEntry,
   ModelMutationResult,
   ModelPerformance,
@@ -92,7 +87,6 @@ export async function refreshCore(): Promise<RefreshResult> {
     opencodeError: null,
     opencodeBillingError: null,
     openrouterError: null,
-    mistralError: null,
   };
 }
 
@@ -445,48 +439,6 @@ export async function getOpenRouterBalanceHistory({
 export async function refreshOpenRouterBalance(): Promise<OpenRouterSnapshot | null> {
   await wait(300);
   return mockOpenRouterStatus().latest;
-}
-
-export async function getMistralUsage({
-  since,
-  until,
-  bucket,
-}: {
-  since: number;
-  until: number;
-  bucket: "hour" | "day";
-}): Promise<MistralUsageRange> {
-  await wait(100);
-  return mockMistralUsage(since, until, bucket);
-}
-
-export async function getMistralDetails({
-  since,
-  until,
-}: {
-  since: number;
-  until: number;
-}): Promise<MistralDetails> {
-  await wait(100);
-  return mockMistralDetails(since, until);
-}
-
-/** Mistral combined balance history for the shared BalanceChart. */
-export async function getMistralBalanceHistory({
-  since,
-  until,
-}: {
-  since: number;
-  until: number;
-}): Promise<BalanceSnapshot[]> {
-  await wait(120);
-  return mockMistralBalanceHistory(since, until);
-}
-
-/** Forces an immediate Mistral limits/billing refresh (manual refresh). */
-export async function refreshMistral(): Promise<string | null> {
-  await wait(300);
-  return null;
 }
 
 export async function deleteModelData(
