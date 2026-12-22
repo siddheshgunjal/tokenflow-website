@@ -17,6 +17,7 @@
     "typecheck": "tsc --noEmit",
     "demo:check": "node scripts/check-demo-parity.mjs",
     "demo:sync": "node scripts/check-demo-parity.mjs --sync",
+    "demo:rebase": "node scripts/check-demo-parity.mjs --rebase-overrides",
     "version:sync": "node scripts/fetch-release-version.mjs",
     "assets:generate": "python3 scripts/generate_web_assets.py"
   },
