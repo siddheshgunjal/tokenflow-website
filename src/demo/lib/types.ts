@@ -41,7 +41,13 @@ export interface Totals {
 }
 
 export type LocalEngine =
-  "ollama" | "radiance" | "llamacpp" | "vllm" | "strata" | "magnitude";
+  | "ollama"
+  | "radiance"
+  | "llamacpp"
+  | "vllm"
+  | "strata"
+  | "magnitude"
+  | "moltra";
 
 export interface ModelRef {
   engine: string;
@@ -176,6 +182,16 @@ export interface DashboardSummary {
   codex: CodexSnapshot | null;
   /** GitHub Copilot local usage + quota limits; null while disabled/undetected. */
   copilot: CopilotSnapshot | null;
+  /** Antigravity local usage + quota limits; null while disabled/undetected. */
+  antigravity: AntigravitySnapshot | null;
+  /** Gemini CLI local usage + quota limits; null while disabled/undetected. */
+  gemini: GeminiSnapshot | null;
+  /** OpenCode local usage + OpenCode Go quota limits; null while disabled/undetected. */
+  opencode: OpenCodeSnapshot | null;
+  /** OpenCode Zen pay-as-you-go credit balance for the shared BalanceChart. */
+  opencodeCredits: OpenCodeCreditSnapshot | null;
+  /** True when an OpenCode credit source is active; drives the balance tabs. */
+  opencodeBillingConfigured: boolean;
   /** Copilot credit balance for the shared BalanceChart (billing API or quota estimate). */
   copilotCredits: CopilotCreditSnapshot | null;
   /** True when a Copilot credit source is active; drives the balance tabs. */
@@ -186,6 +202,16 @@ export interface DashboardSummary {
    * (included-plan discounts and paid overage).
    */
   copilotBillingPatConfigured: boolean;
+  /** OpenRouter pay-as-you-go credits, key limits, and spend for the shared BalanceChart. */
+  openrouter: OpenRouterSnapshot | null;
+  /** True when an OpenRouter API key is configured; drives the balance tabs. */
+  openrouterConfigured: boolean;
+  /** Mistral Vibe local usage + Vibe/API quota limits; null while disabled or undetected. */
+  mistral: MistralSnapshot | null;
+  /** Combined Mistral balance (plan, included budgets, wallet credits, org spending cap) for the shared BalanceChart. */
+  mistralBalance: MistralBalanceSnapshot | null;
+  /** True when a Mistral credential is configured; drives the balance tabs. */
+  mistralBillingConfigured: boolean;
   /** Typeface chosen in Settings, applied to both windows. */
   uiFont: UiFont;
   proxy: ProxyStatus;
@@ -198,11 +224,19 @@ export interface RefreshResult {
   deepseekError: string | null;
   /** Non-fatal Copilot billing (Fine-Grained PAT) failure. */
   copilotBillingError: string | null;
+  /** Non-fatal OpenCode Go limits poller failure. The snapshot is still valid. */
+  opencodeError: string | null;
+  /** Non-fatal OpenCode Zen billing failure. The snapshot is still valid. */
+  opencodeBillingError: string | null;
+  /** Non-fatal OpenRouter credits/limits failure. The snapshot is still valid. */
+  openrouterError: string | null;
+  /** Non-fatal Mistral billing/limits failure. The snapshot is still valid. */
+  mistralError: string | null;
 }
 
 export type Page = "dashboard" | "settings" | "about";
 
-export type SettingsSection = "general" | "local-ai" | "frontier-ai";
+export type SettingsSection = "general" | "local-ai" | "proxy" | "frontier-ai";
 
 export interface Settings {
   ollamaEnabled: boolean;
@@ -223,11 +257,19 @@ export interface Settings {
   magnitudeEnabled: boolean;
   magnitudeUpstreamUrl: string;
   magnitudeProxyPort: number;
+  moltraEnabled: boolean;
+  moltraUpstreamUrl: string;
+  moltraProxyPort: number;
   /**
    * Bind enabled local proxies to `0.0.0.0` so devices on the local network
    * can reach them. `false` (default) keeps proxies on `127.0.0.1` only.
    */
   proxyExposeLan: boolean;
+  /**
+   * Allowed CORS origins for local engine proxies. Empty = `*` (all origins).
+   * Non-empty = only listed patterns + internal Tauri origins.
+   */
+  proxyAllowedOrigins: string[];
   /** Poll the DeepSeek balance endpoint. The saved key is kept when false. */
   deepseekEnabled: boolean;
   deepseekPollIntervalSecs: number;
@@ -276,6 +318,46 @@ export interface Settings {
   copilotBillingPollIntervalSecs: number;
   /** Optional user-configured monthly spending cap / allowance override (USD). */
   copilotMonthlyBudgetUsd: number | null;
+  /** Track Antigravity local usage (conversation DBs + `agy` CLI state). */
+  antigravityEnabled: boolean;
+  /** Optional override for the Antigravity config root directory. */
+  antigravityConfigDir: string;
+  /** Opt-in network quota tracking via local RPC, `agy` CLI, or Google OAuth. */
+  antigravityLimitsEnabled: boolean;
+  antigravityPollIntervalSecs: number;
+  /** Quota source precedence: "auto" | "rpc" | "cli" | "oauth". */
+  antigravityQuotaSource: string;
+  /** Track Gemini CLI local usage (~/.gemini session files). */
+  geminiEnabled: boolean;
+  /** Optional override for the Gemini CLI home (GEMINI_CLI_HOME). */
+  geminiConfigDir: string;
+  /** Opt-in network quota tracking via local creds or Google OAuth. */
+  geminiLimitsEnabled: boolean;
+  geminiPollIntervalSecs: number;
+  /** Track OpenCode local usage (~/.local/share/opencode/opencode.db). */
+  opencodeEnabled: boolean;
+  /** Optional override for the OpenCode data directory. */
+  opencodeConfigDir: string;
+  /** Opt-in OpenCode Go quota tracking (5-hour / weekly / monthly windows). */
+  opencodeLimitsEnabled: boolean;
+  opencodePollIntervalSecs: number;
+  /** Track the OpenCode Zen pay-as-you-go credit balance via the Console API. */
+  opencodeBillingEnabled: boolean;
+  opencodeBillingPollIntervalSecs: number;
+  /** Optional OpenCode workspace/org id override; empty resolves automatically. */
+  opencodeWorkspaceId: string;
+  /** Track OpenRouter pay-as-you-go credits, key limits, and spend. */
+  openrouterEnabled: boolean;
+  openrouterPollIntervalSecs: number;
+  openrouterBaseUrl: string;
+  /** Track Mistral Vibe local usage (`$VIBE_HOME/logs/session/`). */
+  mistralEnabled: boolean;
+  /** Optional override for the Mistral Vibe session directory. */
+  mistralVibeConfigDir: string;
+  /** Opt-in network polling for Vibe/API budgets & billing. */
+  mistralLimitsEnabled: boolean;
+  mistralPollIntervalSecs: number;
+  mistralBaseUrl: string;
   uiFont: UiFont;
 }
 
@@ -305,6 +387,18 @@ export interface SettingsView {
   hasCopilotBillingPat: boolean;
   /** A Copilot keychain/storage problem to show in Settings. Secrets never leave the core. */
   copilotKeyError: string | null;
+  /** An OpenCode data directory (SQLite store or legacy auth.json) was found. */
+  opencodeDetected: boolean;
+  opencodeConfigDirResolved: string | null;
+  /** A TokenFlow-managed OpenCode Go API key is in the OS keychain. */
+  hasOpencodeApiKey: boolean;
+  /** A TokenFlow-managed OpenCode Console session cookie is in the OS keychain. */
+  hasOpencodeConsoleCookie: boolean;
+  /** A TokenFlow-managed OpenRouter API key is in the OS keychain (or supplied via OPENROUTER_API_KEY). */
+  hasOpenrouterApiKey: boolean;
+  openrouterKeySource: DeepSeekKeySource | null;
+  /** An OpenRouter keychain/storage problem to show in Settings. Secrets never leave the core. */
+  openrouterKeyError: string | null;
 }
 
 export interface DeepSeekStatus {
@@ -314,6 +408,52 @@ export interface DeepSeekStatus {
   lastError: string | null;
   lastErrorAt: number | null;
   balances: BalanceSnapshot[];
+  pollIntervalSecs: number;
+}
+
+/** OpenRouter key classification reported by /key. */
+export type OpenRouterKeyType = "management" | "standard";
+
+/**
+ * One OpenRouter poll result: account credits (Management keys), the API
+ * key's spending limit, and per-period usage. All USD amounts are optional
+ * because the two endpoints (/key, /credits) succeed independently.
+ */
+export interface OpenRouterSnapshot {
+  isAvailable: boolean;
+  currency: string;
+  keyType: OpenRouterKeyType;
+  /** "Management" | "Pay-as-you-go" | "Free", when OpenRouter reports enough to classify. */
+  planLabel: string | null;
+  /** True when /credits answered (Management keys; Standard keys get 403). */
+  hasCreditsAccess: boolean;
+  remainingCreditsUsd: number | null;
+  totalCreditsUsd: number | null;
+  totalUsageUsd: number | null;
+  keyLimitUsd: number | null;
+  keyLimitUsedUsd: number | null;
+  keyLimitRemainingUsd: number | null;
+  /** "daily" | "weekly" | "monthly", or null for a lifetime cap. */
+  keyLimitReset: string | null;
+  includeByokInLimit: boolean | null;
+  usageDailyUsd: number | null;
+  usageWeeklyUsd: number | null;
+  usageMonthlyUsd: number | null;
+  usageAllTimeUsd: number | null;
+  byokUsageDailyUsd: number | null;
+  byokUsageWeeklyUsd: number | null;
+  byokUsageMonthlyUsd: number | null;
+  byokUsageAllTimeUsd: number | null;
+  sampledAt: number;
+}
+
+export interface OpenRouterStatus {
+  hasApiKey: boolean;
+  keySource: DeepSeekKeySource | null;
+  lastSuccessAt: number | null;
+  lastError: string | null;
+  lastErrorAt: number | null;
+  latest: OpenRouterSnapshot | null;
   pollIntervalSecs: number;
 }
 
@@ -404,9 +544,14 @@ export interface ClearDataResult {
   copilotTurns: number;
   copilotLimitSamples: number;
   copilotCreditBalances: number;
+  opencodeTurns: number;
+  opencodeLimitSamples: number;
+  opencodeCreditBalances: number;
+  openrouterBalances: number;
 }
 
-export type RequestSource = "ollama" | "claude" | "codex" | "copilot";
+export type RequestSource =
+  "ollama" | "claude" | "codex" | "copilot" | "openCode";
 
 /** Period a request-history export covers. */
 export type RequestPeriod = "all" | "date" | "week" | "month";
@@ -452,6 +597,16 @@ export interface RequestExportResult {
   rows: number;
   since: number | null;
   until: number | null;
+}
+
+/** Result of writing the recent application logs to a text file. */
+export interface LogExportResult {
+  path: string;
+  fileName: string;
+  lines: number;
+  bytes: number;
+  /** unix seconds of earliest included event; null when unresolved. */
+  since: number | null;
 }
 
 export interface OllamaUsageEvent {
@@ -881,4 +1036,537 @@ export interface CopilotBillingStatus {
   detectedSku: string | null;
   pollIntervalSecs: number;
   monthlyBudgetUsd: number | null;
+}
+
+// ---------------------------------------------------------------------------
+// Antigravity
+// ---------------------------------------------------------------------------
+
+export interface AntigravityNamedWindow {
+  /** Stable quota key from the RPC/CLI/OAuth payload (e.g. a model group id). */
+  id: string;
+  kind: "session" | "weekly" | "custom" | string;
+  label: string;
+  window: LimitWindow;
+  /** Whether the provider asks for this bucket to be rendered as a meter. */
+  showMeter: boolean;
+}
+
+export interface AntigravityLimits {
+  /** "exact" (quota poller) | "local_only" | "not_configured" */
+  source: string;
+  /** "ok" | "stale" | "token_expired" | "rate_limited" | "not_configured" */
+  status: string;
+  windows: AntigravityNamedWindow[];
+  updatedAt: number | null;
+  error: string | null;
+}
+
+export interface AntigravityUsageTotals {
+  totalTokens: number;
+  newInputTokens: number;
+  outputTokens: number;
+  cacheReadTokens: number;
+  cacheWriteTokens: number;
+  reasoningTokens: number;
+  cacheHitRate: number;
+  apiValueUsd: number;
+  unpricedTokens: number;
+  turns: number;
+  sessions: number;
+}
+
+export interface AntigravitySnapshot {
+  detected: boolean;
+  enabled: boolean;
+  plan: string | null;
+  accountEmail: string | null;
+  limits: AntigravityLimits;
+  today: AntigravityUsageTotals;
+  sync: ClaudeSync;
+}
+
+export interface AntigravityUsageRange {
+  since: number;
+  until: number;
+  bucket: "hour" | "day";
+  totals: AntigravityUsageTotals;
+  buckets: ClaudeUsageBucket[];
+}
+
+export type AntigravityDetailsTab = ClaudeDetailsTab;
+
+export interface AntigravityDetailRow {
+  key: string;
+  label: string;
+  sublabel: string | null;
+  /** Origin of the underlying turns: cli, app, ide, vscode, custom. */
+  sourceKind: string | null;
+  totalTokens: number;
+  reasoningTokens: number;
+  cacheHitRate: number;
+  apiValueUsd: number;
+  turns: number;
+  sessions: number;
+}
+
+export interface AntigravityDetails {
+  rows: AntigravityDetailRow[];
+  sessionCount: number;
+  turns: number;
+  tab: ClaudeDetailsTab;
+  since: number;
+  until: number;
+}
+
+export interface AntigravityStatus {
+  detected: boolean;
+  enabled: boolean;
+  /** A local Antigravity app/IDE process or a conversation store was found. */
+  sourcesFound: boolean;
+  /** The `agy` CLI was located on PATH (or a known install directory). */
+  cliFound: boolean;
+  /** "rpc" | "cli" | "keychain_oauth" | "shared_session" | "none" */
+  authSource: string;
+  accountEmail: string | null;
+  plan: string | null;
+  limitsStatus: string;
+  windows: AntigravityNamedWindow[];
+  lastSuccessAt: number | null;
+  lastError: string | null;
+  lastErrorAt: number | null;
+  resolvedConfigDir: string | null;
+  /**
+   * A Google sign-in is available: either a TokenFlow-managed OAuth
+   * credential in the keychain, or Antigravity's own shared CLI/IDE/App login
+   * (`shared_session`).
+   */
+  signedIn: boolean;
+}
+
+// ---------------------------------------------------------------------------
+// Gemini
+// ---------------------------------------------------------------------------
+
+export interface GeminiNamedWindow {
+  /** Stable quota key from the Cloud Code Assist payload. */
+  id: string;
+  kind: "session" | "weekly" | "custom" | string;
+  label: string;
+  window: LimitWindow;
+  showMeter: boolean;
+}
+
+export interface GeminiLimits {
+  source: string;
+  status: string;
+  windows: GeminiNamedWindow[];
+  updatedAt: number | null;
+  error: string | null;
+}
+
+export interface GeminiUsageTotals {
+  totalTokens: number;
+  newInputTokens: number;
+  outputTokens: number;
+  cacheReadTokens: number;
+  cacheWriteTokens: number;
+  reasoningTokens: number;
+  cacheHitRate: number;
+  apiValueUsd: number;
+  unpricedTokens: number;
+  turns: number;
+  sessions: number;
+}
+
+export interface GeminiSnapshot {
+  detected: boolean;
+  enabled: boolean;
+  plan: string | null;
+  accountEmail: string | null;
+  limits: GeminiLimits;
+  today: GeminiUsageTotals;
+  sync: ClaudeSync;
+}
+
+export interface GeminiUsageRange {
+  since: number;
+  until: number;
+  bucket: "hour" | "day";
+  totals: GeminiUsageTotals;
+  buckets: ClaudeUsageBucket[];
+}
+
+export type GeminiDetailsTab = ClaudeDetailsTab;
+
+export interface GeminiDetailRow {
+  key: string;
+  label: string;
+  sublabel: string | null;
+  /** Origin of the underlying turns: cli-json or cli-jsonl. */
+  sourceKind: string | null;
+  totalTokens: number;
+  reasoningTokens: number;
+  cacheHitRate: number;
+  apiValueUsd: number;
+  turns: number;
+  sessions: number;
+}
+
+export interface GeminiDetails {
+  rows: GeminiDetailRow[];
+  sessionCount: number;
+  turns: number;
+  tab: ClaudeDetailsTab;
+  since: number;
+  until: number;
+}
+
+export interface GeminiStatus {
+  detected: boolean;
+  enabled: boolean;
+  /** ~/.gemini/tmp chat files were found. */
+  sourcesFound: boolean;
+  /** ${GEMINI_CLI_HOME:-~/.gemini}/oauth_creds.json exists. */
+  localCredsFound: boolean;
+  /**
+   * "local_creds" | "keychain_oauth" | "shared_session" | "none".
+   * `shared_session` = the machine's shared Google login (Antigravity's
+   * keychain entry) was detected for account display; quota still needs CLI
+   * creds or a Google sign-in.
+   */
+  authSource: string;
+  accountEmail: string | null;
+  plan: string | null;
+  limitsStatus: string;
+  windows: GeminiNamedWindow[];
+  lastSuccessAt: number | null;
+  lastError: string | null;
+  lastErrorAt: number | null;
+  resolvedConfigDir: string | null;
+  signedIn: boolean;
+}
+
+// ---------------------------------------------------------------------------
+// Shared Google sign-in (Antigravity + Gemini)
+// ---------------------------------------------------------------------------
+
+export type GoogleLoginStatus =
+  | "idle"
+  | "waiting_for_browser"
+  | "exchanging"
+  | "succeeded"
+  | "cancelled"
+  | "failed";
+
+export interface GoogleLoginState {
+  status: GoogleLoginStatus | string;
+  error: string | null;
+  accountEmail: string | null;
+}
+
+// ---------------------------------------------------------------------------
+// OpenCode
+// ---------------------------------------------------------------------------
+
+export interface OpenCodeNamedWindow {
+  /** Stable quota key from the Zen Go usage payload. */
+  id: string;
+  kind: "five_hour" | "weekly" | "monthly" | string;
+  label: string;
+  window: LimitWindow;
+  showMeter: boolean;
+}
+
+export interface OpenCodeLimits {
+  source: string;
+  status: string;
+  /** False when the account has no active OpenCode Go subscription; valid state. */
+  hasGoPlan: boolean;
+  windows: OpenCodeNamedWindow[];
+  updatedAt: number | null;
+  error: string | null;
+}
+
+export interface OpenCodeUsageTotals {
+  totalTokens: number;
+  newInputTokens: number;
+  outputTokens: number;
+  cacheReadTokens: number;
+  cacheWriteTokens: number;
+  reasoningTokens: number;
+  cacheHitRate: number;
+  apiValueUsd: number;
+  unpricedTokens: number;
+  turns: number;
+  sessions: number;
+}
+
+export interface OpenCodeSnapshot {
+  detected: boolean;
+  enabled: boolean;
+  /** "Go" when subscribed, "Zen" when pay-as-you-go only. */
+  plan: string | null;
+  accountEmail: string | null;
+  orgName: string | null;
+  limits: OpenCodeLimits;
+  today: OpenCodeUsageTotals;
+  sync: ClaudeSync;
+}
+
+export interface OpenCodeUsageRange {
+  since: number;
+  until: number;
+  bucket: "hour" | "day";
+  totals: OpenCodeUsageTotals;
+  buckets: ClaudeUsageBucket[];
+}
+
+export type OpenCodeDetailsTab = ClaudeDetailsTab;
+
+export interface OpenCodeDetailRow {
+  key: string;
+  label: string;
+  sublabel: string | null;
+  /** Origin of the underlying turns: v2 or v1. */
+  sourceKind: string | null;
+  totalTokens: number;
+  reasoningTokens: number;
+  cacheHitRate: number;
+  apiValueUsd: number;
+  turns: number;
+  sessions: number;
+}
+
+export interface OpenCodeDetails {
+  rows: OpenCodeDetailRow[];
+  sessionCount: number;
+  turns: number;
+  tab: ClaudeDetailsTab;
+  since: number;
+  until: number;
+}
+
+export interface OpenCodeStatus {
+  detected: boolean;
+  enabled: boolean;
+  /** A local `opencode.db` (or `opencode-local.db`) store was found. */
+  dbFound: boolean;
+  /** "oauth" | "go_key" | "cookie" | "none" */
+  credentialSource: string;
+  accountEmail: string | null;
+  orgId: string | null;
+  orgName: string | null;
+  hasGoPlan: boolean;
+  planLabel: string | null;
+  limitsStatus: string;
+  windows: OpenCodeNamedWindow[];
+  lastSuccessAt: number | null;
+  lastError: string | null;
+  lastErrorAt: number | null;
+  resolvedDataDir: string | null;
+  /** A TokenFlow-managed OpenCode Go API key is stored in the keychain. */
+  goApiKeyConfigured: boolean;
+  /** A TokenFlow-managed OpenCode Console cookie is stored in the keychain. */
+  consoleCookieConfigured: boolean;
+  /** Zen billing sync state. */
+  billingLastSuccessAt: number | null;
+  billingLastError: string | null;
+  billingLastErrorAt: number | null;
+}
+
+/** Zen pay-as-you-go credit balance. $0.00 and negative balances are valid. */
+export interface OpenCodeCreditSnapshot {
+  isAvailable: boolean;
+  /** "oauth" | "cookie" */
+  source: string;
+  /** "prepaid" */
+  billingMode: string;
+  /** "pay-as-you-go" */
+  mode: string;
+  orgId: string | null;
+  orgName: string | null;
+  currency: string;
+  balanceUsd: number;
+  creditLimitUsd: number | null;
+  availableUsd: number | null;
+  sampledAt: number;
+  /** Highest balance since the last top-up (balance-jump detection). */
+  peakBalance?: string | null;
+}
+
+// ---------------------------------------------------------------------------
+// Mistral
+// ---------------------------------------------------------------------------
+
+export interface MistralUsageTotals {
+  totalTokens: number;
+  newInputTokens: number;
+  outputTokens: number;
+  cacheReadTokens: number;
+  cacheWriteTokens: number;
+  cacheHitRate: number;
+  apiValueUsd: number;
+  unpricedTokens: number;
+  turns: number;
+  sessions: number;
+}
+
+export interface MistralRecentSession {
+  sessionId: string;
+  title: string | null;
+  model: string;
+  projectLabel: string | null;
+  totalTokens: number;
+  costUsd: number;
+  updatedAt: number;
+}
+
+export interface MistralNamedWindow {
+  /** Stable quota key: `vibe_5h` | `vibe_week` | `vibe_month` | `vibe_seat_month` | `api_month`. */
+  id: string;
+  kind: "five_hour" | "weekly" | "monthly" | "seat_monthly" | string;
+  label: string;
+  window: LimitWindow;
+  showMeter: boolean;
+}
+
+export interface MistralLimits {
+  source:
+    | "standard_api"
+    | "web_cookie"
+    | "console_trpc"
+    | "local_only"
+    | "not_configured"
+    | string;
+  status:
+    | "ok"
+    | "stale"
+    | "unauthorized"
+    | "rate_limited"
+    | "unavailable"
+    | "not_configured"
+    | string;
+  windows: MistralNamedWindow[];
+  updatedAt: number | null;
+  error: string | null;
+  /** Account identity from the latest successful poll (null until then). */
+  accountEmail: string | null;
+  planName: string | null;
+  orgName: string | null;
+  workspaceName: string | null;
+  /** Raw credential source: environment | keychain | vibe_env | vibe_keyring | vibe_oidc | cookie | none. */
+  credentialSource: string | null;
+}
+
+export interface MistralSnapshot {
+  totals: MistralUsageTotals;
+  models: ModelUsage[];
+  daily: DailyUsage[];
+  recentSessions: MistralRecentSession[];
+  limits: MistralLimits;
+  sync: ClaudeSync;
+  /** True when at least one Mistral credential is configured. */
+  configured: boolean;
+}
+
+/** Combined Mistral billing sample. `$0.00` and negative balances are valid. */
+export interface MistralBalanceSnapshot {
+  isAvailable: boolean;
+  currency: string;
+  /** `FREE` | `INDIVIDUAL` | `EDU` | `TEAM` | `Enterprise`. */
+  planName: string | null;
+  enterprise: boolean;
+  paygEnabled: boolean;
+  vibePaygEnabled: boolean;
+  /** Auth capabilities active in this sample. */
+  hasStandardAccess: boolean;
+  hasAdminAccess: boolean;
+  hasCookieAccess: boolean;
+  /** Included API monthly budget (Standard API / Cookie). */
+  apiBudgetInitial: number | null;
+  apiBudgetUsed: number | null;
+  apiBudgetRemaining: number | null;
+  apiBudgetUsedPct: number | null;
+  apiBudgetResetsAt: number | null;
+  /** Included Vibe monthly budget (Standard API / Cookie). */
+  vibeBudgetInitial: number | null;
+  vibeBudgetUsed: number | null;
+  vibeBudgetRemaining: number | null;
+  vibeBudgetUsedPct: number | null;
+  vibeBudgetResetsAt: number | null;
+  /** Prepaid wallet credit balance (Admin web cookie). */
+  walletCreditsRemaining: number | null;
+  walletCurrency: string | null;
+  /** Org PAYG monthly overage spending cap (Admin API). */
+  adminCapLimit: number | null;
+  adminCapUsed: number | null;
+  adminCapNoLimit: boolean | null;
+  adminCapReached: boolean | null;
+  adminCapCurrency: string | null;
+  adminPaymentFailure: boolean | null;
+  /** Serialized rate limits / seat summary for the details view (Admin API). */
+  adminRps: number | null;
+  adminRateLimitsJson: string | null;
+  adminSeatSummaryJson: string | null;
+  /** Active spending limits and block status (Standard + Admin). */
+  spendingLimitsJson: string | null;
+  apiBlockedReason: string | null;
+  apiBlockedMessage: string | null;
+  vibeBlockedReason: string | null;
+  vibeBlockedMessage: string | null;
+  sampleAt: number;
+}
+
+export interface MistralKeySlot {
+  configured: boolean;
+  source:
+    | "environment"
+    | "keychain"
+    | "vibe_env"
+    | "vibe_keyring"
+    | "vibe_oidc"
+    | "vibe_oidc_expired"
+    | "vibe_oidc_sealed"
+    | "none"
+    | null;
+  /** Best-effort account identity decoded locally from the credential. */
+  accountEmail: string | null;
+}
+
+/** Redacted presence + source for each Mistral credential slot. */
+export interface MistralKeyStatus {
+  standard: MistralKeySlot;
+  admin: MistralKeySlot;
+  cookie: MistralKeySlot;
+}
+
+/** Hourly/daily token-usage buckets for the Mistral usage card chart. */
+export interface MistralUsageRange {
+  since: number;
+  until: number;
+  bucket: "hour" | "day";
+  buckets: ClaudeUsageBucket[];
+}
+
+export interface MistralDetailRow {
+  key: string;
+  label: string;
+  sublabel: string | null;
+  /** Origin of the underlying turns: `vibe_v3` | `vibe_v2` | `vibe_legacy`. */
+  sourceKind: string | null;
+  totalTokens: number;
+  cacheHitRate: number;
+  apiValueUsd: number;
+  turns: number;
+  sessions: number;
+}
+
+export interface MistralDetails {
+  sessions: MistralRecentSession[];
+  projects: MistralDetailRow[];
+  models: ModelUsage[];
+  limits: MistralNamedWindow[];
+  since: number;
+  until: number;
 }

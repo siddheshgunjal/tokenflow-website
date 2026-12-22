@@ -1,5 +1,7 @@
 import { Suspense, lazy, useCallback, useMemo, useState } from "react";
 
+import { AntigravityCard } from "../components/AntigravityCard";
+import { AntigravityDetailsDialog } from "../components/AntigravityDetailsDialog";
 import { BalanceSection } from "../components/BalanceSection";
 import { ClaudeCard } from "../components/ClaudeCard";
 import { ClaudeDetailsDialog } from "../components/ClaudeDetailsDialog";
@@ -7,10 +9,13 @@ import { CodexCard } from "../components/CodexCard";
 import { CodexDetailsDialog } from "../components/CodexDetailsDialog";
 import {
   CodingAgentTabs,
+  codingAgentWarningCount,
   type CodingAgentKey,
 } from "../components/CodingAgentTabs";
 import { CopilotCard } from "../components/CopilotCard";
 import { CopilotDetailsDialog } from "../components/CopilotDetailsDialog";
+import { GeminiCard } from "../components/GeminiCard";
+import { GeminiDetailsDialog } from "../components/GeminiDetailsDialog";
 import { Icon } from "../components/Icons";
 import {
   ModelBreakdown,
@@ -18,8 +23,13 @@ import {
   type ModelTab,
 } from "../components/ModelBreakdown";
 import { ModelPlotCard } from "../components/ModelPlotCard";
+import { MistralCard } from "../components/MistralCard";
+import { MistralDetailsDialog } from "../components/MistralDetailsDialog";
+import { OpenCodeCard } from "../components/OpenCodeCard";
+import { OpenCodeDetailsDialog } from "../components/OpenCodeDetailsDialog";
 import { PerformanceStrip } from "../components/PerformanceStrip";
 import { RecentRequests } from "../components/RecentRequests";
+import { SectionHeader } from "../components/SectionHeader";
 import { StatCard } from "../components/StatCard";
 import { rangeFor, toUnixBounds, type ChartRange } from "../lib/chartRange";
 import {
@@ -55,6 +65,8 @@ export function Dashboard({
   onRefresh,
   error,
   copilotError = null,
+  opencodeError = null,
+  openrouterError = null,
   refreshing = false,
   onModelsChanged,
 }: {
@@ -65,6 +77,10 @@ export function Dashboard({
   error: string | null;
   /** Non-fatal Copilot billing error from the core snapshot. */
   copilotError?: string | null;
+  /** Non-fatal OpenCode Zen billing error from the core snapshot. */
+  opencodeError?: string | null;
+  /** Non-fatal OpenRouter error from the core snapshot. */
+  openrouterError?: string | null;
   /** Shared refresh-in-progress flag. */
   refreshing?: boolean;
   onModelsChanged: () => void;
@@ -84,10 +100,25 @@ export function Dashboard({
   const [codexDetailsOpen, setCodexDetailsOpen] = useState(false);
   const [copilotRange, setCopilotRange] = useState<ChartRange>("day");
   const [copilotDetailsOpen, setCopilotDetailsOpen] = useState(false);
+  const [antigravityRange, setAntigravityRange] = useState<ChartRange>("day");
+  const [antigravityDetailsOpen, setAntigravityDetailsOpen] = useState(false);
+  const [geminiRange, setGeminiRange] = useState<ChartRange>("day");
+  const [geminiDetailsOpen, setGeminiDetailsOpen] = useState(false);
+  const [opencodeRange, setOpencodeRange] = useState<ChartRange>("day");
+  const [opencodeDetailsOpen, setOpencodeDetailsOpen] = useState(false);
+  const [mistralRange, setMistralRange] = useState<ChartRange>("day");
+  const [mistralDetailsOpen, setMistralDetailsOpen] = useState(false);
   const [activeAgent, setActiveAgent] = useState<CodingAgentKey>(() => {
     try {
       const saved = localStorage.getItem("tokenflow.activeCodingAgent");
-      return saved === "codex" || saved === "copilot" ? saved : "claude";
+      return saved === "codex" ||
+        saved === "copilot" ||
+        saved === "antigravity" ||
+        saved === "gemini" ||
+        saved === "opencode" ||
+        saved === "mistral"
+        ? saved
+        : "claude";
     } catch {
       return "claude";
     }
@@ -106,13 +137,35 @@ export function Dashboard({
   const showClaude = data.claude !== null;
   const showCodex = data.codex !== null;
   const showCopilot = data.copilot !== null;
+  const showAntigravity = data.antigravity !== null;
+  const showGemini = data.gemini !== null;
+  const showOpenCode = data.opencode !== null;
+  const showMistral = data.mistral !== null;
   const copilotCreditsActive =
     data.copilotBillingConfigured || data.copilotCredits !== null;
-  const hasCodingAgent = showClaude || showCodex || showCopilot;
+  const opencodeCreditsActive =
+    data.opencodeBillingConfigured || data.opencodeCredits !== null;
+  const mistralBalanceActive =
+    data.mistralBillingConfigured || data.mistralBalance !== null;
+  const showOpenRouter = data.openrouterConfigured || data.openrouter !== null;
+  const hasCodingAgent =
+    showClaude ||
+    showCodex ||
+    showCopilot ||
+    showAntigravity ||
+    showGemini ||
+    showOpenCode ||
+    showMistral;
   // The right column appears whenever it has content: the balance section
   // (DeepSeek and/or Copilot credits) and/or a coding-agent card.
   const providerCount =
-    Number(showDeepSeek || copilotCreditsActive) + Number(hasCodingAgent);
+    Number(
+      showDeepSeek ||
+        showOpenRouter ||
+        copilotCreditsActive ||
+        opencodeCreditsActive ||
+        mistralBalanceActive,
+    ) + Number(hasCodingAgent);
   const balance = data.latestBalance;
 
   // Available agents drive the tab bar; resolve a render target so a stale
@@ -121,9 +174,24 @@ export function Dashboard({
   if (showClaude) availableAgents.push("claude");
   if (showCodex) availableAgents.push("codex");
   if (showCopilot) availableAgents.push("copilot");
+  if (showAntigravity) availableAgents.push("antigravity");
+  if (showGemini) availableAgents.push("gemini");
+  if (showOpenCode) availableAgents.push("opencode");
+  if (showMistral) availableAgents.push("mistral");
   const resolvedAgent: CodingAgentKey = availableAgents.includes(activeAgent)
     ? activeAgent
     : (availableAgents[0] ?? "claude");
+  // "Need attention" count for the usage-limits section header; shares the
+  // tab bar's warning logic so the two can never disagree.
+  const agentWarnings = codingAgentWarningCount({
+    claude: data.claude,
+    codex: data.codex,
+    copilot: data.copilot,
+    antigravity: data.antigravity,
+    gemini: data.gemini,
+    opencode: data.opencode,
+    mistral: data.mistral,
+  });
   const activeProxyUrls = useMemo(() => {
     const running = data.proxy.engines.filter((e) => e.enabled && e.running);
     if (running.length > 0) {
@@ -226,8 +294,8 @@ export function Dashboard({
               Local AI proxies are disabled
             </p>
             <p className="mt-0.5 text-xs text-amber-200/70">
-              Enable Ollama, Radiance, llama.cpp, vLLM, Strata, or Magnitude in
-              Settings to capture new local requests.
+              Enable Ollama, Radiance, llama.cpp, vLLM, Strata, Magnitude, or
+              Moltra in Settings to capture new local requests.
             </p>
           </div>
           <button
@@ -343,10 +411,19 @@ export function Dashboard({
               deepseekConfigured={showDeepSeek}
               deepseekBalance={balance}
               deepseekError={error}
+              openrouterConfigured={showOpenRouter}
+              openrouter={data.openrouter}
+              openrouterError={openrouterError}
               copilotCredits={data.copilotCredits}
               copilotBillingConfigured={data.copilotBillingConfigured}
               copilotPatConfigured={data.copilotBillingPatConfigured}
               copilotError={copilotError}
+              opencodeCredits={data.opencodeCredits}
+              opencodeBillingConfigured={data.opencodeBillingConfigured}
+              opencodeError={opencodeError}
+              mistralBalance={data.mistralBalance}
+              mistralBillingConfigured={data.mistralBillingConfigured}
+              mistralError={data.mistral?.limits.error ?? null}
               selectedDate={selectedDate}
               onRefreshed={onRefresh}
               onOpenSettings={() => onOpenSettings("frontier-ai")}
@@ -355,12 +432,31 @@ export function Dashboard({
             />
             {availableAgents.length >= 2 ? (
               <div className="flex flex-1 flex-col gap-2">
+                <SectionHeader
+                  title="AI Usage Limits"
+                  context={
+                    <>
+                      {agentWarnings > 0 ? (
+                        <span className="text-warning">
+                          ● {agentWarnings} need attention
+                        </span>
+                      ) : null}
+                      {agentWarnings > 0 ? " · " : null}
+                      {availableAgents.length} agent
+                      {availableAgents.length === 1 ? "" : "s"}
+                    </>
+                  }
+                />
                 <CodingAgentTabs
                   active={resolvedAgent}
                   onChange={handleSelectAgent}
                   claude={data.claude}
                   codex={data.codex}
                   copilot={data.copilot}
+                  antigravity={data.antigravity}
+                  gemini={data.gemini}
+                  opencode={data.opencode}
+                  mistral={data.mistral}
                 />
                 <div
                   key={resolvedAgent}
@@ -408,6 +504,62 @@ export function Dashboard({
                       compact={showDeepSeek}
                     />
                   ) : null}
+                  {resolvedAgent === "antigravity" && data.antigravity ? (
+                    <AntigravityCard
+                      antigravity={data.antigravity}
+                      selectedDate={selectedDate}
+                      range={antigravityRange}
+                      onRangeChange={setAntigravityRange}
+                      refreshKey={data.revision}
+                      refreshing={refreshing}
+                      onRefresh={onRefresh}
+                      onOpenDetails={() => setAntigravityDetailsOpen(true)}
+                      onOpenSettings={() => onOpenSettings("frontier-ai")}
+                      compact={showDeepSeek}
+                    />
+                  ) : null}
+                  {resolvedAgent === "gemini" && data.gemini ? (
+                    <GeminiCard
+                      gemini={data.gemini}
+                      selectedDate={selectedDate}
+                      range={geminiRange}
+                      onRangeChange={setGeminiRange}
+                      refreshKey={data.revision}
+                      refreshing={refreshing}
+                      onRefresh={onRefresh}
+                      onOpenDetails={() => setGeminiDetailsOpen(true)}
+                      onOpenSettings={() => onOpenSettings("frontier-ai")}
+                      compact={showDeepSeek}
+                    />
+                  ) : null}
+                  {resolvedAgent === "opencode" && data.opencode ? (
+                    <OpenCodeCard
+                      opencode={data.opencode}
+                      selectedDate={selectedDate}
+                      range={opencodeRange}
+                      onRangeChange={setOpencodeRange}
+                      refreshKey={data.revision}
+                      refreshing={refreshing}
+                      onRefresh={onRefresh}
+                      onOpenDetails={() => setOpencodeDetailsOpen(true)}
+                      onOpenSettings={() => onOpenSettings("frontier-ai")}
+                      compact={showDeepSeek}
+                    />
+                  ) : null}
+                  {resolvedAgent === "mistral" && data.mistral ? (
+                    <MistralCard
+                      mistral={data.mistral}
+                      selectedDate={selectedDate}
+                      range={mistralRange}
+                      onRangeChange={setMistralRange}
+                      refreshKey={data.revision}
+                      refreshing={refreshing}
+                      onRefresh={onRefresh}
+                      onOpenDetails={() => setMistralDetailsOpen(true)}
+                      onOpenSettings={() => onOpenSettings("frontier-ai")}
+                      compact={showDeepSeek}
+                    />
+                  ) : null}
                 </div>
               </div>
             ) : data.claude ? (
@@ -449,6 +601,58 @@ export function Dashboard({
                 onOpenSettings={() => onOpenSettings("frontier-ai")}
                 compact={showDeepSeek}
               />
+            ) : data.antigravity ? (
+              <AntigravityCard
+                antigravity={data.antigravity}
+                selectedDate={selectedDate}
+                range={antigravityRange}
+                onRangeChange={setAntigravityRange}
+                refreshKey={data.revision}
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+                onOpenDetails={() => setAntigravityDetailsOpen(true)}
+                onOpenSettings={() => onOpenSettings("frontier-ai")}
+                compact={showDeepSeek}
+              />
+            ) : data.gemini ? (
+              <GeminiCard
+                gemini={data.gemini}
+                selectedDate={selectedDate}
+                range={geminiRange}
+                onRangeChange={setGeminiRange}
+                refreshKey={data.revision}
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+                onOpenDetails={() => setGeminiDetailsOpen(true)}
+                onOpenSettings={() => onOpenSettings("frontier-ai")}
+                compact={showDeepSeek}
+              />
+            ) : data.opencode ? (
+              <OpenCodeCard
+                opencode={data.opencode}
+                selectedDate={selectedDate}
+                range={opencodeRange}
+                onRangeChange={setOpencodeRange}
+                refreshKey={data.revision}
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+                onOpenDetails={() => setOpencodeDetailsOpen(true)}
+                onOpenSettings={() => onOpenSettings("frontier-ai")}
+                compact={showDeepSeek}
+              />
+            ) : data.mistral ? (
+              <MistralCard
+                mistral={data.mistral}
+                selectedDate={selectedDate}
+                range={mistralRange}
+                onRangeChange={setMistralRange}
+                refreshKey={data.revision}
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+                onOpenDetails={() => setMistralDetailsOpen(true)}
+                onOpenSettings={() => onOpenSettings("frontier-ai")}
+                compact={showDeepSeek}
+              />
             ) : null}
           </div>
         ) : null}
@@ -478,6 +682,42 @@ export function Dashboard({
           onClose={() => setCopilotDetailsOpen(false)}
           selectedDate={selectedDate}
           initialRange={copilotRange}
+        />
+      ) : null}
+
+      {showAntigravity ? (
+        <AntigravityDetailsDialog
+          open={antigravityDetailsOpen}
+          onClose={() => setAntigravityDetailsOpen(false)}
+          selectedDate={selectedDate}
+          initialRange={antigravityRange}
+        />
+      ) : null}
+
+      {showGemini ? (
+        <GeminiDetailsDialog
+          open={geminiDetailsOpen}
+          onClose={() => setGeminiDetailsOpen(false)}
+          selectedDate={selectedDate}
+          initialRange={geminiRange}
+        />
+      ) : null}
+
+      {showOpenCode ? (
+        <OpenCodeDetailsDialog
+          open={opencodeDetailsOpen}
+          onClose={() => setOpencodeDetailsOpen(false)}
+          selectedDate={selectedDate}
+          initialRange={opencodeRange}
+        />
+      ) : null}
+
+      {showMistral ? (
+        <MistralDetailsDialog
+          open={mistralDetailsOpen}
+          onClose={() => setMistralDetailsOpen(false)}
+          selectedDate={selectedDate}
+          initialRange={mistralRange}
         />
       ) : null}
 

@@ -1,4 +1,6 @@
 import {
+  mockAntigravityDetails,
+  mockAntigravityUsage,
   mockBalanceHistory,
   mockClaudeDetails,
   mockClaudeUsage,
@@ -11,16 +13,29 @@ import {
   mockCoreSnapshot,
   mockDayUsageDetail,
   mockDeleteModelData,
+  mockGeminiDetails,
+  mockGeminiUsage,
   mockMergeModels,
+  mockMistralBalanceHistory,
+  mockMistralDetails,
+  mockMistralUsage,
   mockModelCatalog,
   mockModelPerformance,
   mockModelUsageRange,
+  mockOpenCodeBalanceHistory,
+  mockOpenCodeCreditSnapshot,
+  mockOpenCodeDetails,
+  mockOpenCodeUsage,
+  mockOpenRouterBalanceHistory,
+  mockOpenRouterStatus,
   mockSpeedSummary,
   mockRequestFilterOptions,
   mockCountRequests,
   mockExportRequests,
 } from "./mock";
 import type {
+  AntigravityDetails,
+  AntigravityUsageRange,
   BalanceSnapshot,
   ClaudeDetails,
   ClaudeDetailsTab,
@@ -32,11 +47,20 @@ import type {
   CopilotUsageRange,
   DashboardSummary,
   DayUsageDetail,
+  GeminiDetails,
+  GeminiUsageRange,
+  LogExportResult,
+  MistralDetails,
+  MistralUsageRange,
   ModelCatalogEntry,
   ModelMutationResult,
   ModelPerformance,
   ModelRef,
   ModelUsage,
+  OpenCodeCreditSnapshot,
+  OpenCodeDetails,
+  OpenCodeUsageRange,
+  OpenRouterSnapshot,
   RefreshResult,
   RequestCount,
   RequestExportResult,
@@ -65,6 +89,10 @@ export async function refreshCore(): Promise<RefreshResult> {
     snapshot: mockCoreSnapshot(),
     deepseekError: null,
     copilotBillingError: null,
+    opencodeError: null,
+    opencodeBillingError: null,
+    openrouterError: null,
+    mistralError: null,
   };
 }
 
@@ -305,6 +333,162 @@ export async function refreshCopilotBilling(): Promise<CopilotCreditSnapshot | n
   return mockCopilotCreditSnapshot();
 }
 
+export async function getAntigravityUsage({
+  since,
+  until,
+  bucket,
+}: {
+  since: number;
+  until: number;
+  bucket: "hour" | "day";
+}): Promise<AntigravityUsageRange> {
+  await wait(100);
+  return mockAntigravityUsage(since, until, bucket);
+}
+
+export async function getAntigravityDetails({
+  since,
+  until,
+  tab,
+}: {
+  since: number;
+  until: number;
+  tab: ClaudeDetailsTab;
+}): Promise<AntigravityDetails> {
+  await wait(100);
+  return mockAntigravityDetails(since, until, tab);
+}
+
+export async function getGeminiUsage({
+  since,
+  until,
+  bucket,
+}: {
+  since: number;
+  until: number;
+  bucket: "hour" | "day";
+}): Promise<GeminiUsageRange> {
+  await wait(100);
+  return mockGeminiUsage(since, until, bucket);
+}
+
+export async function getGeminiDetails({
+  since,
+  until,
+  tab,
+}: {
+  since: number;
+  until: number;
+  tab: ClaudeDetailsTab;
+}): Promise<GeminiDetails> {
+  await wait(100);
+  return mockGeminiDetails(since, until, tab);
+}
+
+export async function getOpenCodeUsage({
+  since,
+  until,
+  bucket,
+}: {
+  since: number;
+  until: number;
+  bucket: "hour" | "day";
+}): Promise<OpenCodeUsageRange> {
+  await wait(100);
+  return mockOpenCodeUsage(since, until, bucket);
+}
+
+export async function getOpenCodeDetails({
+  since,
+  until,
+  tab,
+}: {
+  since: number;
+  until: number;
+  tab: ClaudeDetailsTab;
+}): Promise<OpenCodeDetails> {
+  await wait(100);
+  return mockOpenCodeDetails(since, until, tab);
+}
+
+/** OpenCode Zen credit balance history for the shared BalanceChart. */
+export async function getOpenCodeBalanceHistory({
+  since,
+  until,
+}: {
+  since: number;
+  until: number;
+}): Promise<BalanceSnapshot[]> {
+  await wait(120);
+  return mockOpenCodeBalanceHistory(since, until);
+}
+
+/** Forces an immediate OpenCode Zen credit balance poll (manual refresh). */
+export async function refreshOpenCodeBilling(): Promise<OpenCodeCreditSnapshot | null> {
+  await wait(300);
+  return mockOpenCodeCreditSnapshot();
+}
+
+/** OpenRouter credit balance history for the shared BalanceChart. */
+export async function getOpenRouterBalanceHistory({
+  since,
+  until,
+}: {
+  since: number;
+  until: number;
+}): Promise<BalanceSnapshot[]> {
+  await wait(120);
+  return mockOpenRouterBalanceHistory(since, until);
+}
+
+/** Forces an immediate OpenRouter balance poll (manual refresh). */
+export async function refreshOpenRouterBalance(): Promise<OpenRouterSnapshot | null> {
+  await wait(300);
+  return mockOpenRouterStatus().latest;
+}
+
+export async function getMistralUsage({
+  since,
+  until,
+  bucket,
+}: {
+  since: number;
+  until: number;
+  bucket: "hour" | "day";
+}): Promise<MistralUsageRange> {
+  await wait(100);
+  return mockMistralUsage(since, until, bucket);
+}
+
+export async function getMistralDetails({
+  since,
+  until,
+}: {
+  since: number;
+  until: number;
+}): Promise<MistralDetails> {
+  await wait(100);
+  return mockMistralDetails(since, until);
+}
+
+/** Mistral combined balance history for the shared BalanceChart. */
+export async function getMistralBalanceHistory({
+  since,
+  until,
+}: {
+  since: number;
+  until: number;
+}): Promise<BalanceSnapshot[]> {
+  await wait(120);
+  return mockMistralBalanceHistory(since, until);
+}
+
+/** Forces an immediate Mistral limits/billing refresh (manual refresh). */
+export async function refreshMistral(): Promise<string | null> {
+  await wait(300);
+  return null;
+}
+
 export async function deleteModelData(
   models: ModelRef[],
 ): Promise<ModelMutationResult> {
@@ -348,6 +532,15 @@ export async function exportRequests(
   const { csv, result } = mockExportRequests(filters);
   triggerBlobDownload(csv, result.fileName);
   return result;
+}
+
+/**
+ * The demo has no client-side log file, so log export always fails with the
+ * same "desktop app only" error the app throws outside Tauri; the UI renders
+ * its error banner instead of pretending to succeed.
+ */
+export async function exportLogs(_minutes: number): Promise<LogExportResult> {
+  throw new Error("Log export is only available in the desktop app.");
 }
 
 function triggerBlobDownload(csv: string, fileName: string): void {

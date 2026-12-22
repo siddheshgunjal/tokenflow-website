@@ -1,4 +1,8 @@
 import type {
+  AntigravityDetails,
+  AntigravitySnapshot,
+  AntigravityStatus,
+  AntigravityUsageRange,
   BalanceSnapshot,
   ClaudeDetails,
   ClaudeDetailsTab,
@@ -20,6 +24,11 @@ import type {
   DashboardSummary,
   DayUsageDetail,
   DeepSeekStatus,
+  GeminiDetails,
+  GeminiSnapshot,
+  GeminiStatus,
+  GeminiUsageRange,
+  GoogleLoginState,
   ModelCatalogEntry,
   ModelHourlyUsage,
   ModelMutationResult,
@@ -27,7 +36,19 @@ import type {
   ModelPerformanceEntry,
   ModelRef,
   ModelUsage,
+  MistralBalanceSnapshot,
+  MistralDetails,
+  MistralKeyStatus,
+  MistralSnapshot,
+  MistralUsageRange,
   OllamaLog,
+  OpenCodeCreditSnapshot,
+  OpenCodeDetails,
+  OpenCodeSnapshot,
+  OpenCodeStatus,
+  OpenCodeUsageRange,
+  OpenRouterSnapshot,
+  OpenRouterStatus,
   RequestCount,
   RequestExportResult,
   RequestFilterOptions,
@@ -41,7 +62,14 @@ import { parseDateKey, toDateKey, todayKey } from "./format";
 
 const MOCK_MODELS: Array<{
   name: string;
-  engine: "ollama" | "radiance" | "llamacpp" | "vllm" | "strata" | "magnitude";
+  engine:
+    | "ollama"
+    | "radiance"
+    | "llamacpp"
+    | "vllm"
+    | "strata"
+    | "magnitude"
+    | "moltra";
   share: number;
 }> = [
   { name: "llama3.2:latest", engine: "ollama", share: 0.36 },
@@ -846,9 +874,19 @@ export function mockDashboard(rangeDays = 30): DashboardSummary {
     claude: mockClaudeSnapshot(),
     codex: mockCodexSnapshot(),
     copilot: mockCopilotSnapshot(),
+    antigravity: mockAntigravitySnapshot(),
+    gemini: mockGeminiSnapshot(),
+    opencode: mockOpenCodeSnapshot(),
+    opencodeCredits: mockOpenCodeCreditSnapshot(),
+    opencodeBillingConfigured: true,
     copilotCredits: mockCopilotCreditSnapshot(),
     copilotBillingConfigured: true,
     copilotBillingPatConfigured: true,
+    openrouter: mockOpenRouterSnapshot(),
+    openrouterConfigured: true,
+    mistral: mockMistralSnapshot(),
+    mistralBalance: mockMistralBalanceSnapshot(),
+    mistralBillingConfigured: true,
     uiFont: "inter",
     proxy: {
       running: true,
@@ -904,6 +942,14 @@ export function mockDashboard(rangeDays = 30): DashboardSummary {
           running: false,
           bindAddress: "127.0.0.1:11440",
           upstreamUrl: "http://127.0.0.1:10100",
+          error: null,
+        },
+        {
+          engine: "moltra",
+          enabled: false,
+          running: false,
+          bindAddress: "127.0.0.1:11441",
+          upstreamUrl: "http://127.0.0.1:8080",
           error: null,
         },
       ],
@@ -969,7 +1015,11 @@ export const mockSettings: Settings = {
   magnitudeEnabled: false,
   magnitudeUpstreamUrl: "http://127.0.0.1:10100",
   magnitudeProxyPort: 11440,
+  moltraEnabled: false,
+  moltraUpstreamUrl: "http://127.0.0.1:8080",
+  moltraProxyPort: 11441,
   proxyExposeLan: false,
+  proxyAllowedOrigins: [],
   deepseekEnabled: true,
   deepseekPollIntervalSecs: 900,
   deepseekBaseUrl: "https://api.deepseek.com",
@@ -1004,6 +1054,30 @@ export const mockSettings: Settings = {
   copilotBillingOrg: "",
   copilotBillingPollIntervalSecs: 900,
   copilotMonthlyBudgetUsd: null,
+  antigravityEnabled: true,
+  antigravityConfigDir: "",
+  antigravityLimitsEnabled: false,
+  antigravityPollIntervalSecs: 300,
+  antigravityQuotaSource: "auto",
+  geminiEnabled: true,
+  geminiConfigDir: "",
+  geminiLimitsEnabled: false,
+  geminiPollIntervalSecs: 300,
+  opencodeEnabled: true,
+  opencodeConfigDir: "",
+  opencodeLimitsEnabled: true,
+  opencodePollIntervalSecs: 300,
+  opencodeBillingEnabled: true,
+  opencodeBillingPollIntervalSecs: 900,
+  opencodeWorkspaceId: "",
+  openrouterEnabled: true,
+  openrouterPollIntervalSecs: 900,
+  openrouterBaseUrl: "https://openrouter.ai/api/v1",
+  mistralEnabled: true,
+  mistralVibeConfigDir: "",
+  mistralLimitsEnabled: true,
+  mistralPollIntervalSecs: 900,
+  mistralBaseUrl: "https://api.mistral.ai",
   uiFont: "inter",
 };
 
@@ -1070,6 +1144,14 @@ export const mockSettingsView: SettingsView = {
         upstreamUrl: "http://127.0.0.1:10100",
         error: null,
       },
+      {
+        engine: "moltra",
+        enabled: false,
+        running: false,
+        bindAddress: "127.0.0.1:11441",
+        upstreamUrl: "http://127.0.0.1:8080",
+        error: null,
+      },
     ],
   },
   launchAtLoginSupported: true,
@@ -1081,6 +1163,13 @@ export const mockSettingsView: SettingsView = {
   hasCopilotOauthToken: true,
   hasCopilotBillingPat: false,
   copilotKeyError: null,
+  opencodeDetected: true,
+  opencodeConfigDirResolved: "~/.local/share/opencode",
+  hasOpencodeApiKey: false,
+  hasOpencodeConsoleCookie: false,
+  hasOpenrouterApiKey: true,
+  openrouterKeySource: "keychain",
+  openrouterKeyError: null,
 };
 
 export const mockDeepSeekStatus: DeepSeekStatus = {
@@ -1133,7 +1222,15 @@ export function mockRequestFilterOptions(
     };
   }
   return {
-    engines: ["ollama", "radiance", "llamacpp", "vllm", "strata", "magnitude"],
+    engines: [
+      "ollama",
+      "radiance",
+      "llamacpp",
+      "vllm",
+      "strata",
+      "magnitude",
+      "moltra",
+    ],
     models: activeMockModels().map((model) => model.name),
     endpoints: MOCK_ENDPOINTS.slice(),
   };
@@ -1199,6 +1296,9 @@ export function mockCountRequests(filters: RequestFilters): RequestCount {
   }
   if (filters.source === "codex") {
     return { count: 36, since, until };
+  }
+  if (filters.source === "openCode") {
+    return { count: 31, since, until };
   }
   const rows = mockCoreSnapshot().recent.filter((log) =>
     mockLogMatches(log, filters, since, until),
@@ -1302,6 +1402,23 @@ export function mockExportRequests(filters: RequestFilters): {
       `${new Date().toISOString()},tokenflow,sess_codex_1,gpt-5.3-codex,high,210000,94000,1500000,28000,1804000,0.8772,4.120000,false`,
     ].join("\n");
     const fileName = `codex-${filters.period}.csv`;
+    return {
+      csv,
+      result: {
+        path: fileName,
+        fileName,
+        rows: 1,
+        since,
+        until,
+      },
+    };
+  }
+  if (filters.source === "openCode") {
+    const csv = [
+      "created_at,source_kind,provider_id,project,session_id,model,new_input_tokens,output_tokens,cache_read_tokens,cache_write_tokens,reasoning_tokens,total_tokens,cache_hit_rate,api_value_usd,priced",
+      `${new Date().toISOString()},v2,anthropic,TokenFlow,sess_oc_mock_1,claude-sonnet-4-5,41000,58000,220000,96000,38000,415000,0.6162,3.940000,true`,
+    ].join("\n");
+    const fileName = `opencode-${filters.period}.csv`;
     return {
       csv,
       result: {
@@ -2127,6 +2244,1185 @@ export function mockCopilotBalanceHistory(
       grantedBalance: credit.includedDiscountUsd.toFixed(2),
       toppedUpBalance: credit.monthlyBudgetUsd?.toFixed(2) ?? null,
       peakBalance: credit.poolUsd.toFixed(2),
+      createdAt: ts,
+    });
+    index += 1;
+  }
+  return out;
+}
+
+// ============================================================================
+// Antigravity mock data
+// ============================================================================
+
+export function mockAntigravitySnapshot(): AntigravitySnapshot {
+  const now = Math.floor(Date.now() / 1000);
+  return {
+    detected: true,
+    enabled: true,
+    plan: "pro",
+    accountEmail: "octocat@example.com",
+    limits: {
+      source: "exact",
+      status: "ok",
+      windows: [
+        {
+          id: "gemini-3-pro",
+          kind: "session",
+          label: "Gemini 3 Pro",
+          window: {
+            usedPercent: 37,
+            resetsAt: now + 4 * 3600,
+            windowSecs: 5 * 3600,
+            remainingSecs: 3 * 3600 + 3600,
+            safePacePerDay: null,
+            currentPacePerDay: null,
+            forecastSecs: null,
+            state: "ok",
+          },
+          showMeter: true,
+        },
+        {
+          id: "claude-sonnet",
+          kind: "weekly",
+          label: "Claude Sonnet",
+          window: {
+            usedPercent: 22,
+            resetsAt: now + 5 * 86_400,
+            windowSecs: 7 * 86_400,
+            remainingSecs: 5 * 86_400,
+            safePacePerDay: 14.3,
+            currentPacePerDay: 3.1,
+            forecastSecs: null,
+            state: "ok",
+          },
+          showMeter: true,
+        },
+      ],
+      updatedAt: now - 90,
+      error: null,
+    },
+    today: {
+      totalTokens: 2_310_000,
+      newInputTokens: 214_000,
+      outputTokens: 96_000,
+      cacheReadTokens: 1_940_000,
+      cacheWriteTokens: 12_000,
+      reasoningTokens: 48_000,
+      cacheHitRate: 0.84,
+      apiValueUsd: 5.12,
+      unpricedTokens: 0,
+      turns: 41,
+      sessions: 4,
+    },
+    sync: {
+      lastScanAt: now - 45,
+      indexing: false,
+      filesPending: 0,
+      parseErrors: 0,
+    },
+  };
+}
+
+export function mockAntigravityUsage(
+  since: number,
+  until: number,
+  bucket: "hour" | "day",
+): AntigravityUsageRange {
+  const base = mockClaudeUsage(since, until, bucket);
+  const totalTokens = Math.round(base.totals.totalTokens * 0.75);
+  return {
+    since,
+    until,
+    bucket,
+    totals: {
+      totalTokens,
+      newInputTokens: Math.round(totalTokens * 0.09),
+      outputTokens: Math.round(totalTokens * 0.04),
+      cacheReadTokens: Math.round(totalTokens * 0.84),
+      cacheWriteTokens: Math.round(totalTokens * 0.005),
+      reasoningTokens: Math.round(totalTokens * 0.02),
+      cacheHitRate: 0.84,
+      apiValueUsd: Number(((totalTokens / 1_000_000) * 2.4).toFixed(2)),
+      unpricedTokens: 0,
+      turns: Math.max(1, Math.round(totalTokens / 56_000)),
+      sessions: Math.max(1, Math.round(base.buckets.length / 2)),
+    },
+    buckets: base.buckets.map((b) => ({
+      ...b,
+      totalTokens: Math.round(b.totalTokens * 0.75),
+    })),
+  };
+}
+
+export function mockAntigravityDetails(
+  since: number,
+  until: number,
+  tab: ClaudeDetailsTab,
+): AntigravityDetails {
+  const rowsByTab: Record<ClaudeDetailsTab, AntigravityDetails["rows"]> = {
+    projects: [
+      {
+        key: "tokenflow",
+        label: "TokenFlow",
+        sublabel: "~/Projects/TokenFlow",
+        sourceKind: "ide",
+        totalTokens: 4_820_000,
+        reasoningTokens: 96_000,
+        cacheHitRate: 0.86,
+        apiValueUsd: 11.42,
+        turns: 87,
+        sessions: 5,
+      },
+      {
+        key: "sideproject",
+        label: "sideproject",
+        sublabel: "~/Projects/sideproject",
+        sourceKind: "cli",
+        totalTokens: 1_240_000,
+        reasoningTokens: 18_000,
+        cacheHitRate: 0.71,
+        apiValueUsd: 3.18,
+        turns: 24,
+        sessions: 3,
+      },
+    ],
+    sessions: [
+      {
+        key: "session-a",
+        label: "Refactor dashboard layout",
+        sublabel: "TokenFlow",
+        sourceKind: "ide",
+        totalTokens: 2_140_000,
+        reasoningTokens: 52_000,
+        cacheHitRate: 0.88,
+        apiValueUsd: 5.02,
+        turns: 38,
+        sessions: 1,
+      },
+      {
+        key: "session-b",
+        label: "Fix parser dedup bug",
+        sublabel: "TokenFlow",
+        sourceKind: "cli",
+        totalTokens: 980_000,
+        reasoningTokens: 21_000,
+        cacheHitRate: 0.74,
+        apiValueUsd: 2.44,
+        turns: 19,
+        sessions: 1,
+      },
+    ],
+    models: [
+      {
+        key: "gemini-3-pro",
+        label: "Gemini 3 Pro",
+        sublabel: null,
+        sourceKind: "ide",
+        totalTokens: 3_910_000,
+        reasoningTokens: 84_000,
+        cacheHitRate: 0.85,
+        apiValueUsd: 9.31,
+        turns: 71,
+        sessions: 6,
+      },
+      {
+        key: "claude-sonnet-4-5",
+        label: "Claude Sonnet 4.5",
+        sublabel: null,
+        sourceKind: "cli",
+        totalTokens: 2_150_000,
+        reasoningTokens: 30_000,
+        cacheHitRate: 0.82,
+        apiValueUsd: 5.29,
+        turns: 40,
+        sessions: 2,
+      },
+    ],
+  };
+  const rows = rowsByTab[tab];
+  return {
+    rows,
+    sessionCount: rows.reduce((sum, row) => sum + row.sessions, 0),
+    turns: rows.reduce((sum, row) => sum + row.turns, 0),
+    tab,
+    since,
+    until,
+  };
+}
+
+export function mockAntigravityStatus(): AntigravityStatus {
+  const snap = mockAntigravitySnapshot();
+  return {
+    detected: snap.detected,
+    enabled: snap.enabled,
+    sourcesFound: true,
+    cliFound: false,
+    authSource: "rpc",
+    accountEmail: snap.accountEmail,
+    plan: snap.plan,
+    limitsStatus: snap.limits.status,
+    windows: snap.limits.windows,
+    lastSuccessAt: snap.limits.updatedAt,
+    lastError: null,
+    lastErrorAt: null,
+    resolvedConfigDir: "~/.gemini/antigravity",
+    signedIn: false,
+  };
+}
+
+// ============================================================================
+// Gemini CLI mock data
+// ============================================================================
+
+export function mockGeminiSnapshot(): GeminiSnapshot {
+  const now = Math.floor(Date.now() / 1000);
+  return {
+    detected: true,
+    enabled: true,
+    plan: "Gemini Code Assist",
+    accountEmail: "octocat@example.com",
+    limits: {
+      source: "exact",
+      status: "ok",
+      windows: [
+        {
+          id: "gemini-2-5-pro",
+          kind: "session",
+          label: "Gemini 2.5 Pro",
+          window: {
+            usedPercent: 51,
+            resetsAt: now + 3 * 3600,
+            windowSecs: 5 * 3600,
+            remainingSecs: 3 * 3600,
+            safePacePerDay: null,
+            currentPacePerDay: null,
+            forecastSecs: null,
+            state: "ok",
+          },
+          showMeter: true,
+        },
+        {
+          id: "gemini-2-5-flash",
+          kind: "weekly",
+          label: "Gemini 2.5 Flash",
+          window: {
+            usedPercent: 12,
+            resetsAt: now + 6 * 86_400,
+            windowSecs: 7 * 86_400,
+            remainingSecs: 6 * 86_400,
+            safePacePerDay: 14.3,
+            currentPacePerDay: 2.0,
+            forecastSecs: null,
+            state: "ok",
+          },
+          showMeter: true,
+        },
+      ],
+      updatedAt: now - 60,
+      error: null,
+    },
+    today: {
+      totalTokens: 1_680_000,
+      newInputTokens: 158_000,
+      outputTokens: 74_000,
+      cacheReadTokens: 1_410_000,
+      cacheWriteTokens: 0,
+      reasoningTokens: 38_000,
+      cacheHitRate: 0.84,
+      apiValueUsd: 3.46,
+      unpricedTokens: 0,
+      turns: 33,
+      sessions: 3,
+    },
+    sync: {
+      lastScanAt: now - 20,
+      indexing: false,
+      filesPending: 0,
+      parseErrors: 0,
+    },
+  };
+}
+
+export function mockGeminiUsage(
+  since: number,
+  until: number,
+  bucket: "hour" | "day",
+): GeminiUsageRange {
+  const base = mockClaudeUsage(since, until, bucket);
+  const totalTokens = Math.round(base.totals.totalTokens * 0.55);
+  return {
+    since,
+    until,
+    bucket,
+    totals: {
+      totalTokens,
+      newInputTokens: Math.round(totalTokens * 0.095),
+      outputTokens: Math.round(totalTokens * 0.045),
+      cacheReadTokens: Math.round(totalTokens * 0.84),
+      cacheWriteTokens: 0,
+      reasoningTokens: Math.round(totalTokens * 0.023),
+      cacheHitRate: 0.84,
+      apiValueUsd: Number(((totalTokens / 1_000_000) * 1.9).toFixed(2)),
+      unpricedTokens: 0,
+      turns: Math.max(1, Math.round(totalTokens / 51_000)),
+      sessions: Math.max(1, Math.round(base.buckets.length / 2)),
+    },
+    buckets: base.buckets.map((b) => ({
+      ...b,
+      totalTokens: Math.round(b.totalTokens * 0.55),
+    })),
+  };
+}
+
+export function mockGeminiDetails(
+  since: number,
+  until: number,
+  tab: ClaudeDetailsTab,
+): GeminiDetails {
+  const rowsByTab: Record<ClaudeDetailsTab, GeminiDetails["rows"]> = {
+    projects: [
+      {
+        key: "tokenflow",
+        label: "TokenFlow",
+        sublabel: "~/Projects/TokenFlow",
+        sourceKind: "cli-json",
+        totalTokens: 3_260_000,
+        reasoningTokens: 71_000,
+        cacheHitRate: 0.85,
+        apiValueUsd: 6.84,
+        turns: 62,
+        sessions: 4,
+      },
+      {
+        key: "scratchpad",
+        label: "scratchpad",
+        sublabel: "~/Projects/scratchpad",
+        sourceKind: "cli-jsonl",
+        totalTokens: 820_000,
+        reasoningTokens: 12_000,
+        cacheHitRate: 0.68,
+        apiValueUsd: 1.72,
+        turns: 17,
+        sessions: 2,
+      },
+    ],
+    sessions: [
+      {
+        key: "session-a",
+        label: "Draft release notes",
+        sublabel: "TokenFlow",
+        sourceKind: "cli-json",
+        totalTokens: 1_420_000,
+        reasoningTokens: 34_000,
+        cacheHitRate: 0.87,
+        apiValueUsd: 2.98,
+        turns: 27,
+        sessions: 1,
+      },
+      {
+        key: "session-b",
+        label: "Triage CI failure",
+        sublabel: "TokenFlow",
+        sourceKind: "cli-json",
+        totalTokens: 760_000,
+        reasoningTokens: 15_000,
+        cacheHitRate: 0.79,
+        apiValueUsd: 1.61,
+        turns: 14,
+        sessions: 1,
+      },
+    ],
+    models: [
+      {
+        key: "gemini-2-5-pro",
+        label: "Gemini 2.5 Pro",
+        sublabel: null,
+        sourceKind: "cli-json",
+        totalTokens: 2_880_000,
+        reasoningTokens: 64_000,
+        cacheHitRate: 0.86,
+        apiValueUsd: 6.05,
+        turns: 55,
+        sessions: 5,
+      },
+      {
+        key: "gemini-2-5-flash",
+        label: "Gemini 2.5 Flash",
+        sublabel: null,
+        sourceKind: "cli-jsonl",
+        totalTokens: 1_200_000,
+        reasoningTokens: 19_000,
+        cacheHitRate: 0.72,
+        apiValueUsd: 2.51,
+        turns: 24,
+        sessions: 1,
+      },
+    ],
+  };
+  const rows = rowsByTab[tab];
+  return {
+    rows,
+    sessionCount: rows.reduce((sum, row) => sum + row.sessions, 0),
+    turns: rows.reduce((sum, row) => sum + row.turns, 0),
+    tab,
+    since,
+    until,
+  };
+}
+
+export function mockGeminiStatus(): GeminiStatus {
+  const snap = mockGeminiSnapshot();
+  return {
+    detected: snap.detected,
+    enabled: snap.enabled,
+    sourcesFound: true,
+    localCredsFound: true,
+    authSource: "local_creds",
+    accountEmail: snap.accountEmail,
+    plan: snap.plan,
+    limitsStatus: snap.limits.status,
+    windows: snap.limits.windows,
+    lastSuccessAt: snap.limits.updatedAt,
+    lastError: null,
+    lastErrorAt: null,
+    resolvedConfigDir: "~/.gemini",
+    signedIn: false,
+  };
+}
+
+/** Shared Google PKCE sign-in state for the browser preview. */
+export function mockGoogleLoginState(): GoogleLoginState {
+  return { status: "idle", error: null, accountEmail: null };
+}
+
+// ============================================================================
+// OpenCode mock data
+// ============================================================================
+
+export function mockOpenCodeSnapshot(): OpenCodeSnapshot {
+  const now = Math.floor(Date.now() / 1000);
+  return {
+    detected: true,
+    enabled: true,
+    plan: "Go",
+    accountEmail: "octocat@example.com",
+    orgName: "TokenFlow Org",
+    limits: {
+      source: "zen_api",
+      status: "ok",
+      hasGoPlan: true,
+      windows: [
+        {
+          id: "five_hour",
+          kind: "five_hour",
+          label: "5-hour limit",
+          window: {
+            usedPercent: 42,
+            resetsAt: now + 2 * 3600,
+            windowSecs: 5 * 3600,
+            remainingSecs: 2 * 3600,
+            safePacePerDay: null,
+            currentPacePerDay: null,
+            forecastSecs: null,
+            state: "ok",
+          },
+          showMeter: true,
+        },
+        {
+          id: "weekly",
+          kind: "weekly",
+          label: "Weekly limit",
+          window: {
+            usedPercent: 18,
+            resetsAt: now + 5 * 86_400,
+            windowSecs: 7 * 86_400,
+            remainingSecs: 5 * 86_400,
+            safePacePerDay: 96.0,
+            currentPacePerDay: 21.4,
+            forecastSecs: null,
+            state: "ok",
+          },
+          showMeter: true,
+        },
+        {
+          id: "monthly",
+          kind: "monthly",
+          label: "Monthly limit",
+          window: {
+            usedPercent: 9,
+            resetsAt: now + 18 * 86_400,
+            windowSecs: 30 * 86_400,
+            remainingSecs: 18 * 86_400,
+            safePacePerDay: null,
+            currentPacePerDay: null,
+            forecastSecs: null,
+            state: "ok",
+          },
+          showMeter: false,
+        },
+      ],
+      updatedAt: now - 90,
+      error: null,
+    },
+    today: {
+      totalTokens: 2_940_000,
+      newInputTokens: 214_000,
+      outputTokens: 96_000,
+      cacheReadTokens: 2_510_000,
+      cacheWriteTokens: 120_000,
+      reasoningTokens: 51_000,
+      cacheHitRate: 0.86,
+      apiValueUsd: 5.12,
+      unpricedTokens: 0,
+      turns: 47,
+      sessions: 4,
+    },
+    sync: {
+      lastScanAt: now - 30,
+      indexing: false,
+      filesPending: 0,
+      parseErrors: 0,
+    },
+  };
+}
+
+export function mockOpenCodeUsage(
+  since: number,
+  until: number,
+  bucket: "hour" | "day",
+): OpenCodeUsageRange {
+  const base = mockClaudeUsage(since, until, bucket);
+  const totalTokens = Math.round(base.totals.totalTokens * 0.38);
+  return {
+    since,
+    until,
+    bucket,
+    totals: {
+      totalTokens,
+      newInputTokens: Math.round(totalTokens * 0.075),
+      outputTokens: Math.round(totalTokens * 0.035),
+      cacheReadTokens: Math.round(totalTokens * 0.85),
+      cacheWriteTokens: Math.round(totalTokens * 0.04),
+      reasoningTokens: Math.round(totalTokens * 0.018),
+      cacheHitRate: 0.86,
+      apiValueUsd: Number(((totalTokens / 1_000_000) * 1.7).toFixed(2)),
+      unpricedTokens: 0,
+      turns: Math.max(1, Math.round(totalTokens / 62_000)),
+      sessions: Math.max(1, Math.round(base.buckets.length / 2)),
+    },
+    buckets: base.buckets.map((b) => ({
+      ...b,
+      totalTokens: Math.round(b.totalTokens * 0.38),
+    })),
+  };
+}
+
+export function mockMistralUsage(
+  since: number,
+  until: number,
+  bucket: "hour" | "day",
+): MistralUsageRange {
+  const base = mockClaudeUsage(since, until, bucket);
+  return {
+    since,
+    until,
+    bucket,
+    buckets: base.buckets.map((b) => ({
+      ...b,
+      totalTokens: Math.round(b.totalTokens * 0.12),
+    })),
+  };
+}
+
+export function mockOpenCodeDetails(
+  since: number,
+  until: number,
+  tab: ClaudeDetailsTab,
+): OpenCodeDetails {
+  const rowsByTab: Record<ClaudeDetailsTab, OpenCodeDetails["rows"]> = {
+    projects: [
+      {
+        key: "tokenflow",
+        label: "TokenFlow",
+        sublabel: "~/Projects/TokenFlow",
+        sourceKind: "v2",
+        totalTokens: 4_120_000,
+        reasoningTokens: 88_000,
+        cacheHitRate: 0.87,
+        apiValueUsd: 7.42,
+        turns: 78,
+        sessions: 5,
+      },
+      {
+        key: "scratchpad",
+        label: "scratchpad",
+        sublabel: "~/Projects/scratchpad",
+        sourceKind: "v1",
+        totalTokens: 640_000,
+        reasoningTokens: 9_000,
+        cacheHitRate: 0.71,
+        apiValueUsd: 1.18,
+        turns: 13,
+        sessions: 2,
+      },
+    ],
+    sessions: [
+      {
+        key: "session-a",
+        label: "Refactor proxy engine",
+        sublabel: "TokenFlow",
+        sourceKind: "v2",
+        totalTokens: 1_860_000,
+        reasoningTokens: 41_000,
+        cacheHitRate: 0.88,
+        apiValueUsd: 3.34,
+        turns: 32,
+        sessions: 1,
+      },
+      {
+        key: "session-b",
+        label: "Debug CSV export",
+        sublabel: "TokenFlow",
+        sourceKind: "v2",
+        totalTokens: 940_000,
+        reasoningTokens: 18_000,
+        cacheHitRate: 0.81,
+        apiValueUsd: 1.69,
+        turns: 19,
+        sessions: 1,
+      },
+    ],
+    models: [
+      {
+        key: "claude-sonnet-4-5",
+        label: "Claude Sonnet 4.5",
+        sublabel: null,
+        sourceKind: "v2",
+        totalTokens: 3_480_000,
+        reasoningTokens: 76_000,
+        cacheHitRate: 0.87,
+        apiValueUsd: 6.27,
+        turns: 68,
+        sessions: 6,
+      },
+      {
+        key: "gpt-5.2-codex",
+        label: "GPT-5.2 Codex",
+        sublabel: null,
+        sourceKind: "v1",
+        totalTokens: 1_280_000,
+        reasoningTokens: 21_000,
+        cacheHitRate: 0.74,
+        apiValueUsd: 2.33,
+        turns: 23,
+        sessions: 1,
+      },
+    ],
+  };
+  const rows = rowsByTab[tab];
+  return {
+    rows,
+    sessionCount: rows.reduce((sum, row) => sum + row.sessions, 0),
+    turns: rows.reduce((sum, row) => sum + row.turns, 0),
+    tab,
+    since,
+    until,
+  };
+}
+
+export function mockOpenCodeStatus(): OpenCodeStatus {
+  const snap = mockOpenCodeSnapshot();
+  const now = Math.floor(Date.now() / 1000);
+  return {
+    detected: snap.detected,
+    enabled: snap.enabled,
+    dbFound: true,
+    credentialSource: "oauth",
+    accountEmail: snap.accountEmail,
+    orgId: "org_tokenflow",
+    orgName: snap.orgName,
+    hasGoPlan: snap.limits.hasGoPlan,
+    planLabel: snap.plan,
+    limitsStatus: snap.limits.status,
+    windows: snap.limits.windows,
+    lastSuccessAt: snap.limits.updatedAt,
+    lastError: null,
+    lastErrorAt: null,
+    resolvedDataDir: "~/.local/share/opencode",
+    goApiKeyConfigured: false,
+    consoleCookieConfigured: false,
+    billingLastSuccessAt: now - 240,
+    billingLastError: null,
+    billingLastErrorAt: null,
+  };
+}
+
+export function mockOpenCodeCreditSnapshot(): OpenCodeCreditSnapshot {
+  return {
+    isAvailable: true,
+    source: "oauth",
+    billingMode: "prepaid",
+    mode: "pay-as-you-go",
+    orgId: "org_tokenflow",
+    orgName: "TokenFlow Org",
+    currency: "USD",
+    balanceUsd: 18.42,
+    creditLimitUsd: 50.0,
+    availableUsd: 18.42,
+    sampledAt: Math.floor(Date.now() / 1000) - 180,
+    peakBalance: "25.00",
+  };
+}
+
+/** Daily credit-balance points for the shared BalanceChart (browser mock).
+ * Interpolates linearly between the credit limit and the current balance. */
+export function mockOpenCodeBalanceHistory(
+  since: number,
+  until: number,
+): BalanceSnapshot[] {
+  const credit = mockOpenCodeCreditSnapshot();
+  const step = 86_400;
+  const first = Math.ceil(since / step) * step;
+  const last = Math.min(until, Math.floor(Date.now() / 1000));
+  if (last <= first) return [];
+  const span = Math.max(1, Math.round((last - first) / step));
+  const out: BalanceSnapshot[] = [];
+  let index = 0;
+  const pool = credit.creditLimitUsd ?? credit.balanceUsd * 2.5;
+  for (let ts = first; ts <= last; ts += step) {
+    const progress = index / span;
+    const remaining = pool - (pool - credit.balanceUsd) * progress;
+    out.push({
+      isAvailable: true,
+      totalBalance: remaining.toFixed(2),
+      currency: credit.currency,
+      grantedBalance: null,
+      toppedUpBalance: credit.creditLimitUsd?.toFixed(2) ?? null,
+      peakBalance: pool.toFixed(2),
+      createdAt: ts,
+    });
+    index += 1;
+  }
+  return out;
+}
+
+export function mockOpenRouterSnapshot(): OpenRouterSnapshot {
+  return {
+    isAvailable: true,
+    currency: "USD",
+    keyType: "management",
+    planLabel: "Management",
+    hasCreditsAccess: true,
+    remainingCreditsUsd: 60.0,
+    totalCreditsUsd: 100.0,
+    totalUsageUsd: 40.0,
+    keyLimitUsd: 30.0,
+    keyLimitUsedUsd: 9.75,
+    keyLimitRemainingUsd: 20.25,
+    keyLimitReset: "monthly",
+    includeByokInLimit: true,
+    usageDailyUsd: 1.25,
+    usageWeeklyUsd: 4.5,
+    usageMonthlyUsd: 9.75,
+    usageAllTimeUsd: 42.5,
+    byokUsageDailyUsd: 0.5,
+    byokUsageWeeklyUsd: 1.5,
+    byokUsageMonthlyUsd: 3.0,
+    byokUsageAllTimeUsd: 3.0,
+    sampledAt: Math.floor(Date.now() / 1000) - 180,
+  };
+}
+
+export function mockOpenRouterStatus(): OpenRouterStatus {
+  const now = Math.floor(Date.now() / 1000);
+  return {
+    hasApiKey: true,
+    keySource: "keychain",
+    lastSuccessAt: now - 240,
+    lastError: null,
+    lastErrorAt: null,
+    latest: mockOpenRouterSnapshot(),
+    pollIntervalSecs: 900,
+  };
+}
+
+/** Daily remaining-credit points for the shared BalanceChart (browser mock).
+ * Interpolates linearly between the total credits and the current balance. */
+export function mockOpenRouterBalanceHistory(
+  since: number,
+  until: number,
+): BalanceSnapshot[] {
+  const snap = mockOpenRouterSnapshot();
+  const step = 86_400;
+  const first = Math.ceil(since / step) * step;
+  const last = Math.min(until, Math.floor(Date.now() / 1000));
+  if (last <= first) return [];
+  const span = Math.max(1, Math.round((last - first) / step));
+  const out: BalanceSnapshot[] = [];
+  let index = 0;
+  const pool = snap.totalCreditsUsd ?? (snap.remainingCreditsUsd ?? 0) * 2;
+  for (let ts = first; ts <= last; ts += step) {
+    const progress = index / span;
+    const remaining =
+      pool - (pool - (snap.remainingCreditsUsd ?? 0)) * progress;
+    out.push({
+      isAvailable: true,
+      totalBalance: remaining.toFixed(2),
+      currency: snap.currency,
+      grantedBalance: null,
+      toppedUpBalance: snap.totalCreditsUsd?.toFixed(2) ?? null,
+      peakBalance: pool.toFixed(2),
+      createdAt: ts,
+    });
+    index += 1;
+  }
+  return out;
+}
+
+// ============================================================================
+// Mistral mock data
+// ============================================================================
+
+export function mockMistralSnapshot(): MistralSnapshot {
+  const now = Math.floor(Date.now() / 1000);
+  const daily: DailyUsage[] = [];
+  for (let offset = 6; offset >= 0; offset -= 1) {
+    const seed = mockSeed(`mistral-daily-${offset}`);
+    const newInput = 120_000 + Math.floor(noise(seed) * 150_000);
+    const output = 28_000 + Math.floor(noise(seed + 1) * 42_000);
+    // Context is a per-request gauge, so the mock stores one peak prompt.
+    const context =
+      newInput + Math.floor(newInput * (1.4 + noise(seed + 2) * 2.2)) + 512;
+    // Vibe cache hit hovers around 35%.
+    const cached = Math.floor(context * (0.28 + noise(seed + 3) * 0.14));
+    daily.push({
+      date: dateKeyDaysAgo(offset),
+      newInputTokens: newInput,
+      outputTokens: output,
+      contextTokens: context,
+      cachedInputTokens: cached,
+      contextProcessedTokens: context,
+      cachedProcessedTokens: cached,
+      totalTokens: newInput + output,
+      requests: 3 + Math.floor(noise(seed + 4) * 9),
+      cacheHitRate: context > 0 ? cached / context : 0,
+    });
+  }
+  return {
+    totals: {
+      totalTokens: 2_304_000,
+      newInputTokens: 1_240_000,
+      outputTokens: 310_000,
+      cacheReadTokens: 668_000,
+      cacheWriteTokens: 86_000,
+      cacheHitRate: 0.35,
+      apiValueUsd: 6.42,
+      unpricedTokens: 142_000,
+      turns: 63,
+      sessions: 6,
+    },
+    models: [
+      {
+        model: "mistral-large-latest",
+        engine: "mistral",
+        newInputTokens: 420_000,
+        outputTokens: 96_000,
+        contextTokens: 1_180_000,
+        cachedInputTokens: 300_000,
+        totalTokens: 816_000,
+        requests: 18,
+        cacheHitRate: 0.417,
+      },
+      {
+        model: "devstral-medium-latest",
+        engine: "mistral",
+        newInputTokens: 380_000,
+        outputTokens: 118_000,
+        contextTokens: 940_000,
+        cachedInputTokens: 196_000,
+        totalTokens: 694_000,
+        requests: 21,
+        cacheHitRate: 0.34,
+      },
+      {
+        model: "mistral-small-latest",
+        engine: "mistral",
+        newInputTokens: 298_000,
+        outputTokens: 64_000,
+        contextTokens: 720_000,
+        cachedInputTokens: 106_000,
+        totalTokens: 468_000,
+        requests: 17,
+        cacheHitRate: 0.263,
+      },
+      {
+        // Not in the local pricing table: counts toward unpricedTokens.
+        model: "mistral-mythos-9",
+        engine: "mistral",
+        newInputTokens: 142_000,
+        outputTokens: 32_000,
+        contextTokens: 310_000,
+        cachedInputTokens: 66_000,
+        totalTokens: 240_000,
+        requests: 7,
+        cacheHitRate: 0.317,
+      },
+    ],
+    daily,
+    recentSessions: [
+      {
+        sessionId: "9f2c81d4-6b0a-4c2e-9d1f-5a83e0b7c412",
+        title: "Refactor billing poller retry path",
+        model: "mistral-large-latest",
+        projectLabel: "tokenflow",
+        totalTokens: 842_000,
+        costUsd: 2.94,
+        updatedAt: now - 900,
+      },
+      {
+        sessionId: "1c77b0aa-3e58-4f91-b2d6-0c47a9e1f803",
+        title: null,
+        model: "devstral-medium-latest",
+        projectLabel: "mistral-vibe-playground",
+        totalTokens: 315_000,
+        costUsd: 0.51,
+        updatedAt: now - 5_400,
+      },
+      {
+        sessionId: "77e0d3c9-8a14-4b60-9f2e-c1d5b7a3e964",
+        title: "Docs pass for Vibe quota meters",
+        model: "mistral-small-latest",
+        projectLabel: "tokenflow-docs",
+        totalTokens: 96_000,
+        costUsd: 0.04,
+        updatedAt: now - 21_600,
+      },
+      {
+        sessionId: "b51a09ef-2d73-4e08-a6c1-8f92d4b0e517",
+        title: null,
+        model: "mistral-mythos-9",
+        projectLabel: null,
+        totalTokens: 240_000,
+        costUsd: 0.0,
+        updatedAt: now - 86_400,
+      },
+      {
+        sessionId: "e42f7710-5c96-4a3d-b8e2-1d06f3a9c278",
+        title: "Tighten cookie parse fallbacks",
+        model: "devstral-medium-latest",
+        projectLabel: "tokenflow",
+        totalTokens: 458_000,
+        costUsd: 0.77,
+        updatedAt: now - 172_800,
+      },
+    ],
+    limits: {
+      source: "standard_api",
+      status: "ok",
+      windows: [
+        {
+          id: "vibe_5h",
+          kind: "five_hour",
+          label: "5 hours",
+          window: {
+            usedPercent: 42.5,
+            resetsAt: now + 2 * 3600,
+            windowSecs: 18_000,
+            remainingSecs: 2 * 3600,
+            safePacePerDay: null,
+            currentPacePerDay: null,
+            forecastSecs: null,
+            state: "ok",
+          },
+          showMeter: true,
+        },
+        {
+          id: "vibe_week",
+          kind: "weekly",
+          label: "Weekly",
+          window: {
+            usedPercent: 18.0,
+            resetsAt: now + 5 * 86_400,
+            windowSecs: 604_800,
+            remainingSecs: 5 * 86_400,
+            safePacePerDay: 96.0,
+            currentPacePerDay: 21.4,
+            forecastSecs: null,
+            state: "ok",
+          },
+          showMeter: true,
+        },
+        {
+          id: "vibe_month",
+          kind: "monthly",
+          label: "Monthly",
+          window: {
+            usedPercent: 9.5,
+            resetsAt: now + 18 * 86_400,
+            windowSecs: 2_592_000,
+            remainingSecs: 18 * 86_400,
+            safePacePerDay: null,
+            currentPacePerDay: null,
+            forecastSecs: null,
+            state: "ok",
+          },
+          showMeter: false,
+        },
+      ],
+      updatedAt: now - 120,
+      error: null,
+      accountEmail: "dev@tokenflow.local",
+      planName: "TEAM",
+      orgName: "TokenFlow Labs",
+      workspaceName: null,
+      credentialSource: "vibe_keyring",
+    },
+    sync: {
+      lastScanAt: now - 45,
+      indexing: false,
+      filesPending: 0,
+      parseErrors: 0,
+    },
+    configured: true,
+  };
+}
+
+export function mockMistralBalanceSnapshot(): MistralBalanceSnapshot {
+  const now = Math.floor(Date.now() / 1000);
+  return {
+    isAvailable: true,
+    currency: "EUR",
+    planName: "INDIVIDUAL",
+    enterprise: false,
+    paygEnabled: true,
+    vibePaygEnabled: true,
+    hasStandardAccess: true,
+    hasAdminAccess: false,
+    hasCookieAccess: false,
+    apiBudgetInitial: 20.0,
+    apiBudgetUsed: 7.35,
+    apiBudgetRemaining: 12.65,
+    apiBudgetUsedPct: 36.75,
+    apiBudgetResetsAt: now + 12 * 86_400,
+    vibeBudgetInitial: 10.0,
+    vibeBudgetUsed: 2.1,
+    vibeBudgetRemaining: 7.9,
+    vibeBudgetUsedPct: 21.0,
+    vibeBudgetResetsAt: now + 12 * 86_400,
+    walletCreditsRemaining: 12.5,
+    walletCurrency: "EUR",
+    adminCapLimit: null,
+    adminCapUsed: null,
+    adminCapNoLimit: null,
+    adminCapReached: null,
+    adminCapCurrency: null,
+    adminPaymentFailure: null,
+    adminRps: null,
+    adminRateLimitsJson: null,
+    adminSeatSummaryJson: null,
+    spendingLimitsJson: JSON.stringify({
+      api_keys: [
+        {
+          name: "TokenFlow",
+          limit: 50.0,
+          used: 7.35,
+          currency: "EUR",
+          period: "monthly",
+        },
+      ],
+      user_limits: [],
+    }),
+    apiBlockedReason: null,
+    apiBlockedMessage: null,
+    vibeBlockedReason: null,
+    vibeBlockedMessage: null,
+    sampleAt: now - 210,
+  };
+}
+
+export function mockMistralKeyStatus(): MistralKeyStatus {
+  return {
+    standard: { configured: true, source: "vibe_env", accountEmail: null },
+    admin: { configured: false, source: "none", accountEmail: null },
+    cookie: { configured: false, source: "none", accountEmail: null },
+  };
+}
+
+export function mockMistralDetails(
+  since: number,
+  until: number,
+): MistralDetails {
+  const snap = mockMistralSnapshot();
+  return {
+    sessions: snap.recentSessions,
+    projects: [
+      {
+        key: "tokenflow",
+        label: "tokenflow",
+        sublabel: "~/projects/tokenflow",
+        sourceKind: "vibe_v3",
+        totalTokens: 1_300_000,
+        cacheHitRate: 0.38,
+        apiValueUsd: 3.71,
+        turns: 34,
+        sessions: 2,
+      },
+      {
+        key: "mistral-vibe-playground",
+        label: "mistral-vibe-playground",
+        sublabel: null,
+        sourceKind: "vibe_v2",
+        totalTokens: 773_000,
+        cacheHitRate: 0.31,
+        apiValueUsd: 1.28,
+        turns: 19,
+        sessions: 2,
+      },
+      {
+        key: "tokenflow-docs",
+        label: "tokenflow-docs",
+        sublabel: "~/projects/tokenflow-docs",
+        sourceKind: "vibe_legacy",
+        totalTokens: 96_000,
+        cacheHitRate: 0.29,
+        apiValueUsd: 0.04,
+        turns: 8,
+        sessions: 1,
+      },
+    ],
+    models: snap.models,
+    limits: snap.limits.windows,
+    since,
+    until,
+  };
+}
+
+/** Daily included-API-budget points for the shared BalanceChart (browser mock).
+ * Interpolates linearly between the monthly budget and the current balance. */
+export function mockMistralBalanceHistory(
+  since: number,
+  until: number,
+): BalanceSnapshot[] {
+  const snap = mockMistralBalanceSnapshot();
+  const step = 86_400;
+  const first = Math.ceil(since / step) * step;
+  const last = Math.min(until, Math.floor(Date.now() / 1000));
+  if (last <= first) return [];
+  const span = Math.max(1, Math.round((last - first) / step));
+  const out: BalanceSnapshot[] = [];
+  let index = 0;
+  const pool = snap.apiBudgetInitial ?? (snap.apiBudgetRemaining ?? 0) * 2;
+  for (let ts = first; ts <= last; ts += step) {
+    const progress = index / span;
+    const remaining = pool - (pool - (snap.apiBudgetRemaining ?? 0)) * progress;
+    out.push({
+      isAvailable: true,
+      totalBalance: remaining.toFixed(2),
+      currency: snap.currency,
+      grantedBalance: null,
+      toppedUpBalance: snap.apiBudgetInitial?.toFixed(2) ?? null,
+      peakBalance: pool.toFixed(2),
       createdAt: ts,
     });
     index += 1;
