@@ -4,23 +4,17 @@ import { classNames, formatMoney } from "../lib/format";
 import type {
   BalanceSnapshot,
   CopilotCreditSnapshot,
-  MistralBalanceSnapshot,
   OpenCodeCreditSnapshot,
   OpenRouterSnapshot,
 } from "../lib/types";
 import { CopilotCreditsCard } from "./CopilotCreditsCard";
 import { DeepSeekCard } from "./DeepSeekCard";
 import { Icon } from "./Icons";
-import {
-  MistralBalanceCard,
-  selectMistralHeadline,
-} from "./MistralBalanceCard";
 import { OpenCodeCreditsCard } from "./OpenCodeCreditsCard";
 import { OpenRouterCard } from "./OpenRouterCard";
 import { SectionHeader } from "./SectionHeader";
 
-type BalanceTabKey =
-  "deepseek" | "openrouter" | "copilot" | "opencode" | "mistral";
+type BalanceTabKey = "deepseek" | "openrouter" | "copilot" | "opencode";
 
 const TAB_STORAGE_KEY = "tokenflow.activeBalanceTab";
 
@@ -30,7 +24,6 @@ const TAB_ORDER: BalanceTabKey[] = [
   "openrouter",
   "copilot",
   "opencode",
-  "mistral",
 ];
 
 /** Display names for the pill bar (aria-label/title when icon-only). */
@@ -39,7 +32,6 @@ const TAB_LABELS: Record<BalanceTabKey, string> = {
   openrouter: "OpenRouter",
   copilot: "Copilot",
   opencode: "OpenCode",
-  mistral: "Mistral",
 };
 
 function readStoredTab(): BalanceTabKey {
@@ -47,8 +39,7 @@ function readStoredTab(): BalanceTabKey {
     const stored = window.localStorage.getItem(TAB_STORAGE_KEY);
     return stored === "openrouter" ||
       stored === "copilot" ||
-      stored === "opencode" ||
-      stored === "mistral"
+      stored === "opencode"
       ? stored
       : "deepseek";
   } catch {
@@ -63,7 +54,6 @@ const GRID_CLASSES: Record<number, string> = {
   2: "grid-cols-2",
   3: "grid-cols-3",
   4: "grid-cols-4",
-  5: "grid-cols-5",
 };
 
 /**
@@ -86,9 +76,6 @@ export function BalanceSection({
   opencodeCredits,
   opencodeBillingConfigured,
   opencodeError = null,
-  mistralBalance,
-  mistralBillingConfigured,
-  mistralError = null,
   selectedDate,
   onRefreshed,
   onOpenSettings,
@@ -119,12 +106,6 @@ export function BalanceSection({
   opencodeBillingConfigured: boolean;
   /** Non-fatal OpenCode Zen billing error surfaced by the core refresh. */
   opencodeError?: string | null;
-  /** Latest Mistral billing snapshot; null while the source is unavailable. */
-  mistralBalance: MistralBalanceSnapshot | null;
-  /** True when a Mistral credential is configured; drives tab visibility. */
-  mistralBillingConfigured: boolean;
-  /** Non-fatal Mistral billing error surfaced by the core refresh. */
-  mistralError?: string | null;
   /** The selected day (`YYYY-MM-DD`); anchors the balance trend ranges. */
   selectedDate: string;
   onRefreshed: () => void;
@@ -136,7 +117,6 @@ export function BalanceSection({
   const copilotActive = copilotBillingConfigured || copilotCredits !== null;
   const opencodeActive = opencodeBillingConfigured || opencodeCredits !== null;
   const openrouterActive = openrouterConfigured || openrouter !== null;
-  const mistralActive = mistralBillingConfigured || mistralBalance !== null;
 
   const activeKeys = TAB_ORDER.filter((key) =>
     key === "deepseek"
@@ -145,9 +125,7 @@ export function BalanceSection({
         ? openrouterActive
         : key === "copilot"
           ? copilotActive
-          : key === "opencode"
-            ? opencodeActive
-            : mistralActive,
+          : opencodeActive,
   );
   const activeKey = activeKeys.join(",");
   const multi = activeKeys.length > 1;
@@ -226,19 +204,6 @@ export function BalanceSection({
         />
       );
     }
-    if (only === "mistral") {
-      return (
-        <MistralBalanceCard
-          snapshot={mistralBalance}
-          selectedDate={selectedDate}
-          onRefreshed={onRefreshed}
-          onOpenSettings={onOpenSettings}
-          error={mistralError}
-          refreshing={refreshing}
-          compact={compact}
-        />
-      );
-    }
     return null;
   }
 
@@ -250,13 +215,8 @@ export function BalanceSection({
   const iconOnly = activeKeys.length > 3;
 
   // Live summary for the header: the source count plus the summed headline
-  // balance/credit of every source that has a usable sample. DeepSeek,
-  // OpenRouter, Copilot, and OpenCode report USD today; the Mistral sample
-  // only joins the sum when it is also USD so the total never mixes
-  // currencies.
-  const mistralHeadlineAmount = mistralActive
-    ? (selectMistralHeadline(mistralBalance)?.amount ?? null)
-    : null;
+  // balance/credit of every source that has a usable sample. All four
+  // sources report USD today, so the sum is a single-currency total.
   const sourceTotals = [
     deepseekConfigured && deepseekBalance?.isAvailable
       ? Number.parseFloat(deepseekBalance.totalBalance)
@@ -271,11 +231,6 @@ export function BalanceSection({
       : null,
     opencodeActive && opencodeCredits?.isAvailable
       ? opencodeCredits.balanceUsd
-      : null,
-    mistralActive &&
-    mistralBalance?.isAvailable &&
-    mistralBalance.currency === "USD"
-      ? mistralHeadlineAmount
       : null,
   ].filter((value): value is number => value != null && Number.isFinite(value));
   const balanceTotal =
@@ -314,9 +269,7 @@ export function BalanceSection({
                 ? "bg-openrouter/15 ring-1 ring-openrouter/30"
                 : tab === "copilot"
                   ? "bg-copilot/15 ring-1 ring-copilot/30"
-                  : tab === "mistral"
-                    ? "bg-mistral/15 ring-1 ring-mistral/30"
-                    : "bg-white/[0.1] ring-1 ring-white/25",
+                  : "bg-white/[0.1] ring-1 ring-white/25",
           )}
           style={{
             width: `calc((100% - 8px) / ${activeKeys.length})`,
@@ -344,8 +297,6 @@ export function BalanceSection({
               <Icon name="openrouter" className="h-5 w-5 shrink-0" />
             ) : key === "copilot" ? (
               <Icon name="copilot" className="h-5 w-5 shrink-0 text-copilot" />
-            ) : key === "mistral" ? (
-              <Icon name="mistral" className="h-5 w-5 shrink-0 text-mistral" />
             ) : (
               <Icon
                 name="opencode"
@@ -393,23 +344,13 @@ export function BalanceSection({
             compact={compact}
             patConfigured={copilotPatConfigured}
           />
-        ) : tab === "opencode" ? (
+        ) : (
           <OpenCodeCreditsCard
             credits={opencodeCredits}
             selectedDate={selectedDate}
             onRefreshed={onRefreshed}
             onOpenSettings={onOpenSettings}
             error={opencodeError}
-            compact={compact}
-          />
-        ) : (
-          <MistralBalanceCard
-            snapshot={mistralBalance}
-            selectedDate={selectedDate}
-            onRefreshed={onRefreshed}
-            onOpenSettings={onOpenSettings}
-            error={mistralError}
-            refreshing={refreshing}
             compact={compact}
           />
         )}

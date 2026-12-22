@@ -9,31 +9,17 @@ import type {
   CodexSnapshot,
   CopilotSnapshot,
   GeminiSnapshot,
-  MistralSnapshot,
   OpenCodeSnapshot,
 } from "../lib/types";
 import { Icon } from "./Icons";
 
 export type CodingAgentKey =
-  | "claude"
-  | "codex"
-  | "copilot"
-  | "antigravity"
-  | "gemini"
-  | "opencode"
-  | "mistral";
+  "claude" | "codex" | "copilot" | "antigravity" | "gemini" | "opencode";
 
 interface AgentTab {
   key: CodingAgentKey;
   label: string;
-  icon:
-    | "claude"
-    | "codex"
-    | "copilot"
-    | "antigravity"
-    | "gemini"
-    | "opencode"
-    | "mistral";
+  icon: "claude" | "codex" | "copilot" | "antigravity" | "gemini" | "opencode";
   /** Primary used-percent badge, when a quota window is known. */
   pct: number | null;
   /** Warning dot: >= 80% used or an expired/missing sign-in. */
@@ -46,26 +32,19 @@ interface AgentTab {
 interface CodingAgentTabsProps {
   active: CodingAgentKey;
   onChange: (next: CodingAgentKey) => void;
-  /** Any of the seven agents; tabs render for the ones present. */
+  /** Any of the six agents; tabs render for the ones present. */
   claude?: ClaudeSnapshot | null;
   codex?: CodexSnapshot | null;
   copilot?: CopilotSnapshot | null;
   antigravity?: AntigravitySnapshot | null;
   gemini?: GeminiSnapshot | null;
   opencode?: OpenCodeSnapshot | null;
-  mistral?: MistralSnapshot | null;
 }
 
-/** The seven agent snapshots, without the tab-selection props. */
+/** The six agent snapshots, without the tab-selection props. */
 type AgentSnapshots = Pick<
   CodingAgentTabsProps,
-  | "claude"
-  | "codex"
-  | "copilot"
-  | "antigravity"
-  | "gemini"
-  | "opencode"
-  | "mistral"
+  "claude" | "codex" | "copilot" | "antigravity" | "gemini" | "opencode"
 >;
 
 // Static grid classes so Tailwind can statically extract them; the count of
@@ -77,7 +56,6 @@ const GRID_CLASSES: Record<number, string> = {
   4: "grid-cols-4",
   5: "grid-cols-5",
   6: "grid-cols-6",
-  7: "grid-cols-7",
 };
 
 function buildAgentTabs({
@@ -87,7 +65,6 @@ function buildAgentTabs({
   antigravity = null,
   gemini = null,
   opencode = null,
-  mistral = null,
 }: AgentSnapshots): AgentTab[] {
   const tabs: AgentTab[] = [];
 
@@ -211,33 +188,6 @@ function buildAgentTabs({
     });
   }
 
-  if (mistral) {
-    // Primary indicator: the 5h Vibe window, falling back to week then month.
-    const primary =
-      mistral.limits.windows.find((w) => w.id === "vibe_5h") ??
-      mistral.limits.windows.find((w) => w.id === "vibe_week") ??
-      mistral.limits.windows.find((w) => w.id === "vibe_month");
-    const mistralPct = primary
-      ? Math.round(limitMeterPercent(primary.label, primary.window.usedPercent))
-      : null;
-    // "expired" also matches the `vibe_oidc_expired` marker the backend
-    // surfaces through limits.error when the Vibe sign-in token is stale.
-    const mistralError = mistral.limits.error?.toLowerCase() ?? "";
-    tabs.push({
-      key: "mistral",
-      label: "Mistral Vibe",
-      icon: "mistral",
-      pct: mistralPct,
-      warn:
-        mistral.limits.status === "unauthorized" ||
-        (mistral.limits.status === "stale" && mistral.limits.error !== null) ||
-        mistralError.includes("expired") ||
-        (mistralPct !== null && mistralPct >= 80),
-      pillClass: "bg-mistral/15 ring-1 ring-mistral/30",
-      iconClass: "text-mistral",
-    });
-  }
-
   return tabs;
 }
 
@@ -259,7 +209,6 @@ export function CodingAgentTabs({
   antigravity = null,
   gemini = null,
   opencode = null,
-  mistral = null,
 }: CodingAgentTabsProps) {
   const tabs = buildAgentTabs({
     claude,
@@ -268,7 +217,6 @@ export function CodingAgentTabs({
     antigravity,
     gemini,
     opencode,
-    mistral,
   });
 
   if (tabs.length === 0) return null;
