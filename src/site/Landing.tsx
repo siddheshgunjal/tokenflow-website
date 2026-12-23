@@ -8,12 +8,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
-import {
-  animate,
-  motion,
-  useInView,
-  useReducedMotion,
-} from "framer-motion";
+import { animate, motion, useInView, useReducedMotion } from "framer-motion";
 
 import logoMark from "../assets/logo-mark.png";
 import { Icon, type IconName } from "../demo/components/Icons";
@@ -44,7 +39,7 @@ const FEATURES: Array<{
     icon: "monitor",
     title: "Every source, one dashboard",
     description:
-      "Ollama, Radiance, llama.cpp, vLLM, Strata, Magnitude, and Moltra, plus Claude Code, Codex, GitHub Copilot, Antigravity, Gemini CLI, OpenCode, OpenRouter, and Mistral Vibe — all together in one private view.",
+      "Local engines and coding agents Ollama, vLLM, Claude Code, Codex, Copilot, and more in one private view.",
   },
   {
     icon: "activity",
@@ -56,7 +51,7 @@ const FEATURES: Array<{
     icon: "clock",
     title: "Limits & pacing",
     description:
-      "Claude, Codex, Copilot, Antigravity, Gemini & Mistral Vibe quota windows, plus DeepSeek, OpenCode, OpenRouter & Mistral balances, with pacing forecasts before you hit the wall.",
+      "Quota windows and balances for Claude, Codex, Copilot, and more, with pacing forecasts before you hit the wall.",
   },
   {
     icon: "zap",
