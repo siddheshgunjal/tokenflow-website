@@ -19,6 +19,9 @@ import {
   mockModelCatalog,
   mockModelPerformance,
   mockModelUsageRange,
+  mockMistralBalanceHistory,
+  mockMistralDetails,
+  mockMistralUsage,
   mockOpenCodeBalanceHistory,
   mockOpenCodeCreditSnapshot,
   mockOpenCodeDetails,
@@ -52,6 +55,8 @@ import type {
   ModelPerformance,
   ModelRef,
   ModelUsage,
+  MistralDetails,
+  MistralUsageRange,
   OpenCodeCreditSnapshot,
   OpenCodeDetails,
   OpenCodeUsageRange,
@@ -87,6 +92,7 @@ export async function refreshCore(): Promise<RefreshResult> {
     opencodeError: null,
     opencodeBillingError: null,
     openrouterError: null,
+    mistralError: null,
   };
 }
 
@@ -439,6 +445,49 @@ export async function getOpenRouterBalanceHistory({
 export async function refreshOpenRouterBalance(): Promise<OpenRouterSnapshot | null> {
   await wait(300);
   return mockOpenRouterStatus().latest;
+}
+
+/** Unthrottled manual refresh of Mistral billing/limits. Always succeeds in
+ * the demo; resolves null like the app does on a successful poll. */
+export async function refreshMistral(): Promise<string | null> {
+  await wait(300);
+  return null;
+}
+
+/** Mistral included-API-budget history for the shared BalanceChart. */
+export async function getMistralBalanceHistory({
+  since,
+  until,
+}: {
+  since: number;
+  until: number;
+}): Promise<BalanceSnapshot[]> {
+  await wait(120);
+  return mockMistralBalanceHistory(since, until);
+}
+
+export async function getMistralUsage({
+  since,
+  until,
+  bucket,
+}: {
+  since: number;
+  until: number;
+  bucket: "hour" | "day";
+}): Promise<MistralUsageRange> {
+  await wait(100);
+  return mockMistralUsage(since, until, bucket);
+}
+
+export async function getMistralDetails({
+  since,
+  until,
+}: {
+  since: number;
+  until: number;
+}): Promise<MistralDetails> {
+  await wait(100);
+  return mockMistralDetails(since, until);
 }
 
 export async function deleteModelData(
