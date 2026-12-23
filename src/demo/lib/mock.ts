@@ -38,6 +38,7 @@ import type {
   ModelUsage,
   MistralBalanceSnapshot,
   MistralDetails,
+  MistralKeyStatus,
   MistralSnapshot,
   MistralUsageRange,
   OllamaLog,
@@ -2817,6 +2818,23 @@ export function mockOpenCodeUsage(
   };
 }
 
+export function mockMistralUsage(
+  since: number,
+  until: number,
+  bucket: "hour" | "day",
+): MistralUsageRange {
+  const base = mockClaudeUsage(since, until, bucket);
+  return {
+    since,
+    until,
+    bucket,
+    buckets: base.buckets.map((b) => ({
+      ...b,
+      totalTokens: Math.round(b.totalTokens * 0.12),
+    })),
+  };
+}
+
 export function mockOpenCodeDetails(
   since: number,
   until: number,
@@ -3065,23 +3083,6 @@ export function mockOpenRouterBalanceHistory(
 // ============================================================================
 // Mistral mock data
 // ============================================================================
-
-export function mockMistralUsage(
-  since: number,
-  until: number,
-  bucket: "hour" | "day",
-): MistralUsageRange {
-  const base = mockClaudeUsage(since, until, bucket);
-  return {
-    since,
-    until,
-    bucket,
-    buckets: base.buckets.map((b) => ({
-      ...b,
-      totalTokens: Math.round(b.totalTokens * 0.12),
-    })),
-  };
-}
 
 export function mockMistralSnapshot(): MistralSnapshot {
   const now = Math.floor(Date.now() / 1000);
@@ -3337,6 +3338,14 @@ export function mockMistralBalanceSnapshot(): MistralBalanceSnapshot {
     vibeBlockedReason: null,
     vibeBlockedMessage: null,
     sampleAt: now - 210,
+  };
+}
+
+export function mockMistralKeyStatus(): MistralKeyStatus {
+  return {
+    standard: { configured: true, source: "vibe_env", accountEmail: null },
+    admin: { configured: false, source: "none", accountEmail: null },
+    cookie: { configured: false, source: "none", accountEmail: null },
   };
 }
 

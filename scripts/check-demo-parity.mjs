@@ -5,6 +5,7 @@ import {
   readFileSync,
   readdirSync,
   rmSync,
+  writeFileSync,
 } from "node:fs";
 import { dirname, join, posix, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -56,6 +57,41 @@ const APP_ONLY = new Set([
   "pages/About.tsx",
 ]);
 
+// The demo's mock data is marketing-specific: "today" is always active so the
+// preview's stats and streak are never zero, and the cache-hit ratio is
+// centered near 87%. `demo:rebase` copies the app mock and re-applies these
+// adaptations verbatim (the app line keeps its original indentation, which
+// prefixes the first demo line). If the app changes a tuned line, rebase fails
+// loudly instead of silently shipping untuned demo numbers — update the pairs
+// below to match.
+const DEMO_MOCK_TUNINGS = [
+  {
+    app: "const active = noise(seed) > 0.24;",
+    demo: `// Today (offset 0) is always active so the marketing preview's "today"\n    // stats and streak are never zero.\n    const active = offset === 0 || noise(seed) > 0.24;`,
+  },
+  {
+    app: "const cached = Math.floor(context * (0.18 + noise(seed + 7) * 0.5));",
+    demo: `// Cache-hit ratio mock centered near 87% for the marketing preview.\n    const cached = Math.floor(context * (0.84 + noise(seed + 7) * 0.06));`,
+  },
+];
+
+function applyDemoMockTunings(appText) {
+  let text = appText;
+  for (const { app, demo } of DEMO_MOCK_TUNINGS) {
+    if (!text.includes(app)) {
+      console.error(
+        `demo:rebase failed: expected app mock pattern not found: "${app}".`,
+      );
+      console.error(
+        "  Review the app changes and update DEMO_MOCK_TUNINGS in scripts/check-demo-parity.mjs.",
+      );
+      process.exit(1);
+    }
+    text = text.replace(app, demo);
+  }
+  return text;
+}
+
 const SHARED_DIRS = ["components", "lib", "pages"];
 const SHARED_ASSETS = [
   ["assets/logo-mark.png", "src/demo/assets/logo-mark.png"],
@@ -80,8 +116,9 @@ function* walk(directory) {
 }
 
 // `demo:rebase` refreshes the override baselines after app changes have been
-// ported into the demo overrides by hand. It only touches the baseline copies,
-// so it exits before the shared-file sync/check.
+// ported into the demo overrides by hand, and re-ports the demo mock data
+// automatically (app mock + marketing tunings, see DEMO_MOCK_TUNINGS). It
+// exits before the shared-file sync/check.
 if (rebaseOverrides) {
   if (!existsSync(appSrcRoot)) {
     console.error(
@@ -98,8 +135,22 @@ if (rebaseOverrides) {
     copyFileSync(join(appSrcRoot, rel), baselineFile);
     console.log(`rebased override baseline ${rel} <- TokenFlow/src/${rel}`);
   }
+
+  // The demo mock is the one override that is re-ported automatically: copy
+  // the app mock and re-apply the marketing tunings. Other overrides are still
+  // manual — their demo adaptations are not expressible as text substitutions.
+  const appMock = join(appSrcRoot, "lib/mock.ts");
+  if (existsSync(appMock)) {
+    const demoMock = join(demoRoot, "lib/mock.ts");
+    mkdirSync(dirname(demoMock), { recursive: true });
+    writeFileSync(demoMock, applyDemoMockTunings(readFileSync(appMock, "utf8")));
+    console.log(
+      "ported demo mock data src/demo/lib/mock.ts <- TokenFlow/src/lib/mock.ts (marketing tunings re-applied)",
+    );
+  }
+
   console.log(
-    `demo:rebase finished: ${tracked.length} override baseline(s) updated. Reminder: port the app changes into src/demo/ first.`,
+    `demo:rebase finished: ${tracked.length} override baseline(s) updated. Reminder: port the app changes into the other src/demo/ overrides by hand.`,
   );
   process.exit(0);
 }
