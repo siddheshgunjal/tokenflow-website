@@ -8,7 +8,12 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
-import { animate, motion, useInView, useReducedMotion } from "framer-motion";
+import {
+  animate,
+  motion,
+  useInView,
+  useReducedMotion,
+} from "framer-motion";
 
 import logoMark from "../assets/logo-mark.png";
 import { Icon, type IconName } from "../demo/components/Icons";
@@ -39,7 +44,7 @@ const FEATURES: Array<{
     icon: "monitor",
     title: "Every source, one dashboard",
     description:
-      "Ollama, Radiance, llama.cpp, vLLM, Strata, Magnitude, and Moltra, plus Claude Code, Codex, GitHub Copilot, Antigravity, Gemini CLI, OpenCode, and OpenRouter — all together in one private view.",
+      "Ollama, Radiance, llama.cpp, vLLM, Strata, Magnitude, and Moltra, plus Claude Code, Codex, GitHub Copilot, Antigravity, Gemini CLI, OpenCode, OpenRouter, and Mistral Vibe — all together in one private view.",
   },
   {
     icon: "activity",
@@ -51,7 +56,7 @@ const FEATURES: Array<{
     icon: "clock",
     title: "Limits & pacing",
     description:
-      "Claude, Codex, Copilot, Antigravity & Gemini quota windows, plus DeepSeek, OpenCode & OpenRouter credit balances, with pacing forecasts before you hit the wall.",
+      "Claude, Codex, Copilot, Antigravity, Gemini & Mistral Vibe quota windows, plus DeepSeek, OpenCode, OpenRouter & Mistral balances, with pacing forecasts before you hit the wall.",
   },
   {
     icon: "zap",
@@ -193,6 +198,13 @@ const PROVIDER_GROUPS: Array<{
           "Sessions, models, and token totals from ~/.gemini session files, with opt-in quota polling via Google sign-in.",
       },
       {
+        icon: "mistral",
+        name: "Mistral Vibe",
+        method: "Local logs",
+        description:
+          "Sessions, tokens, cache, and API value from ~/.vibe session logs, with opt-in Vibe quotas, included budgets, and wallet credits via Mistral keys.",
+      },
+      {
         icon: "deepseek",
         name: "DeepSeek",
         method: "Balance sync",
@@ -229,10 +241,16 @@ export function Landing() {
 
   return (
     <div id="top" className="app-surface min-h-screen">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-accent focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-canvas"
+      >
+        Skip to content
+      </a>
       <SiteHeader />
-      <main>
+      <main id="main-content" tabIndex={-1}>
         <Hero />
-        <DemoSection />
+        <DemoSection onDownload={openDownload} />
         <MemorySection />
         <FeatureSection />
         <ProvidersSection />
@@ -251,9 +269,42 @@ export function Landing() {
 }
 
 function SiteHeader() {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuId = "mobile-site-navigation";
+  const menuRef = useRef<HTMLElement | null>(null);
+  const menuButtonRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      if (menuRef.current?.contains(target)) return;
+      if (menuButtonRef.current?.contains(target)) return;
+      setMenuOpen(false);
+    };
+    const desktopMedia = window.matchMedia("(min-width: 768px)");
+    const onDesktop = (event: MediaQueryListEvent) => {
+      if (event.matches) setMenuOpen(false);
+    };
+
+    window.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointerDown);
+    desktopMedia.addEventListener("change", onDesktop);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointerDown);
+      desktopMedia.removeEventListener("change", onDesktop);
+    };
+  }, [menuOpen]);
+
   return (
     <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-canvas/75 backdrop-blur-xl">
-      <div className="mx-auto grid h-16 max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-4 px-5 lg:px-8">
+      <div className="relative mx-auto grid h-16 max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-2 px-5 sm:gap-4 lg:px-8">
         <a
           href="#top"
           className="flex min-w-0 items-center gap-2.5 justify-self-start"
@@ -313,7 +364,74 @@ function SiteHeader() {
           <a href="#download" className="btn-primary px-3 py-1.5 text-[13px]">
             Download
           </a>
+          <button
+            type="button"
+            ref={menuButtonRef}
+            aria-controls={menuId}
+            aria-expanded={menuOpen}
+            aria-label={menuOpen ? "Close navigation" : "Open navigation"}
+            onClick={() => setMenuOpen((open) => !open)}
+            className="grid h-9 w-9 place-items-center rounded-lg border border-white/10 bg-white/[0.035] text-muted transition-colors hover:text-white md:hidden"
+          >
+            {menuOpen ? (
+              <Icon name="x" className="h-4 w-4" />
+            ) : (
+              <span
+                className="flex h-4 w-4 flex-col justify-center gap-[4px]"
+                aria-hidden="true"
+              >
+                <span className="h-px w-full bg-current" />
+                <span className="h-px w-full bg-current" />
+                <span className="h-px w-full bg-current" />
+              </span>
+            )}
+          </button>
         </div>
+
+        <div
+          aria-hidden="true"
+          onClick={() => setMenuOpen(false)}
+          className={`mobile-navigation-backdrop fixed inset-x-0 bottom-0 top-16 z-[45] bg-canvas/20 md:hidden ${
+            menuOpen ? "is-open" : ""
+          }`}
+        />
+        <nav
+          ref={menuRef}
+          id={menuId}
+          aria-label="Mobile navigation"
+          aria-hidden={!menuOpen}
+          className={`mobile-navigation-dropdown absolute left-5 right-5 top-[calc(100%+0.5rem)] z-[50] origin-top-right grid rounded-2xl border border-white/[0.16] bg-[#0D1420]/95 p-2 shadow-[0_24px_70px_-18px_rgba(0,0,0,0.82)] md:hidden ${
+            menuOpen ? "is-open" : ""
+          }`}
+        >
+          {[
+            ["Memory", "#memory"],
+            ["Features", "#features"],
+            ["Providers", "#providers"],
+            ["Getting Started", "#getting-started"],
+            ["How it works", "#how-it-works"],
+            ["Interactive demo", "#demo"],
+            ["Download", "#download"],
+          ].map(([label, href]) => (
+            <a
+              key={href}
+              href={href}
+              onClick={() => setMenuOpen(false)}
+              className="rounded-lg px-3 py-2.5 text-sm text-ink/80 transition-colors hover:bg-white/[0.08] hover:text-ink"
+            >
+              {label}
+            </a>
+          ))}
+          <a
+            href={GITHUB_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-1 flex items-center justify-between rounded-lg border-t border-white/[0.08] px-3 py-2.5 text-sm text-ink/80 transition-colors hover:bg-white/[0.08] hover:text-ink"
+          >
+            GitHub
+            <Icon name="external" className="h-3.5 w-3.5" />
+          </a>
+        </nav>
       </div>
     </header>
   );
@@ -336,12 +454,12 @@ function GettingStarted() {
     {
       title: "Enable your coding agents",
       description:
-        "Turn on coding-agent tracking in Settings. TokenFlow indexes Claude Code, Codex, Copilot, Antigravity, Gemini CLI, and OpenCode transcripts and sessions automatically.",
+        "Turn on coding-agent tracking in Settings. TokenFlow indexes Claude Code, Codex, Copilot, Antigravity, Gemini CLI, OpenCode, and Mistral Vibe transcripts and sessions automatically.",
     },
     {
       title: "Opt in to limits & balances",
       description:
-        "Add DeepSeek or OpenRouter keys for balances, sign in with Google for Antigravity and Gemini quota, or enable exact Claude and Codex limits and Copilot credits.",
+        "Add DeepSeek, OpenRouter, or Mistral keys for balances and Vibe quota, sign in with Google for Antigravity and Gemini quota, or enable exact Claude and Codex limits and Copilot credits.",
     },
   ];
 
@@ -775,7 +893,11 @@ function MiniStat({
   );
 }
 
-function DemoSection() {
+function DemoSection({
+  onDownload,
+}: {
+  onDownload: (platform: DownloadPlatform) => void;
+}) {
   return (
     <section id="demo" className="scroll-mt-20 py-12 sm:py-16">
       <div className="mx-auto max-w-[1408px] px-5 lg:px-8">
@@ -792,7 +914,7 @@ function DemoSection() {
         </div>
 
         <div className="mt-8">
-          <DemoEmbed />
+          <DemoEmbed onDownload={onDownload} />
         </div>
 
         <div className="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm text-muted">
@@ -1170,7 +1292,11 @@ function MemorySection() {
           <p className="mt-3 text-base leading-8 text-muted sm:text-lg">
             Browser and Electron-based tools can open around 300 MB and climb
             toward 800 as you keep working. TokenFlow is built with Rust for a
-            small footprint and lower memory overhead
+            small footprint and lower memory overhead.
+          </p>
+          <p className="mt-2 text-[12px] leading-5 text-muted/70">
+            Illustrative desktop memory comparison; actual usage varies by
+            workload and platform.
           </p>
         </div>
 
@@ -1312,7 +1438,7 @@ function HowItWorks() {
     {
       title: "Coding agents are read locally",
       description:
-        "Claude Code, Codex, Copilot, Antigravity, Gemini CLI, and OpenCode write transcripts and session state to disk. TokenFlow indexes them in place, so no prompts or responses leave your machine.",
+        "Claude Code, Codex, Copilot, Antigravity, Gemini CLI, OpenCode, and Mistral Vibe write transcripts and session state to disk. TokenFlow indexes them in place, so no prompts or responses leave your machine.",
     },
     {
       title: "One snapshot fills every card",
@@ -1453,7 +1579,7 @@ function DownloadSection({
 
         <p className="mt-6 text-center text-sm leading-5 text-muted/70">
           All releases are built from source on GitHub. See the release page for
-          checksums and notes.
+          checksums and notes. No account or payment is required.
         </p>
       </div>
     </section>

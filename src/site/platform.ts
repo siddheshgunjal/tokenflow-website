@@ -11,3 +11,15 @@ export function detectOS(): OS {
   if (/Linux|X11/i.test(ua) && !/Android/i.test(ua)) return "Linux";
   return "Desktop";
 }
+
+export function detectArch(): "x86_64" | "aarch64" {
+  if (typeof navigator === "undefined") return "x86_64";
+  const navigatorWithUserAgentData = navigator as Navigator & {
+    userAgentData?: { architecture?: string };
+  };
+  const architecture =
+    navigatorWithUserAgentData.userAgentData?.architecture ??
+    navigator.platform ??
+    navigator.userAgent;
+  return /arm|aarch64/i.test(architecture) ? "aarch64" : "x86_64";
+}

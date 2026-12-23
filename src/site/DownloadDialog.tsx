@@ -14,7 +14,7 @@ import {
   type ReleaseArch,
   type ReleaseDownloads,
 } from "./downloads";
-import type { DownloadPlatform } from "./platform";
+import { detectArch, type DownloadPlatform } from "./platform";
 import { latestReleaseDownloads } from "./releaseDownloads";
 
 interface DownloadDialogProps {
@@ -85,37 +85,42 @@ export function DownloadDialog({
   platform,
   onClose,
 }: DownloadDialogProps) {
-  const [linuxArch, setLinuxArch] = useState<ReleaseArch>("x86_64");
+  const [linuxArch, setLinuxArch] = useState<ReleaseArch>(() => detectArch());
   const [downloads, setDownloads] = useState<ReleaseDownloads>(
     latestReleaseDownloads,
   );
   const [refreshing, setRefreshing] = useState(false);
+  const [refreshError, setRefreshError] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   // Reset to the default architecture on every open and refresh from the API.
   useEffect(() => {
     if (!open) return;
-    setLinuxArch("x86_64");
+    setLinuxArch(detectArch());
+    setRefreshError(false);
 
     let controller: AbortController | undefined;
 
     const cached = loadCachedDownloads();
     if (cached) {
       setDownloads(cached);
-    } else {
-      const active = new AbortController();
-      controller = active;
-      setRefreshing(true);
-      fetchLatestDownloads(active.signal).then((data) => {
-        if (!active.signal.aborted) {
-          setRefreshing(false);
-          if (data) {
-            setDownloads(data);
-            saveCachedDownloads(data);
-          }
-        }
-      });
     }
+
+    const active = new AbortController();
+    controller = active;
+    setRefreshing(true);
+    fetchLatestDownloads(active.signal).then((data) => {
+      if (!active.signal.aborted) {
+        setRefreshing(false);
+        if (data) {
+          setDownloads(data);
+          saveCachedDownloads(data);
+        } else {
+          setRefreshError(true);
+        }
+      }
+    });
 
     return () => {
       controller?.abort();
@@ -131,7 +136,30 @@ export function DownloadDialog({
     closeRef.current?.focus();
 
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") {
+        onClose();
+        return;
+      }
+      if (event.key !== "Tab") return;
+
+      const dialog = dialogRef.current;
+      if (!dialog) return;
+      const focusable = Array.from(
+        dialog.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter((element) => !element.hasAttribute("aria-hidden"));
+      if (focusable.length === 0) return;
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     };
     window.addEventListener("keydown", onKey);
 
@@ -146,18 +174,22 @@ export function DownloadDialog({
 
   const noAssets = !hasAnyAsset(downloads);
   const tag = downloads.tag;
+  const preferredArch = detectArch();
 
   return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="download-dialog-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-md"
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div className="card relative w-full max-w-xl max-h-[90vh] overflow-y-auto p-5 animate-fade-up sm:p-6">
+      <div
+        ref={dialogRef}
+        className="card relative w-full max-w-xl max-h-[90vh] overflow-y-auto p-5 animate-fade-up sm:p-6"
+      >
         <header className="flex items-start justify-between gap-3">
           <div>
             <h2
@@ -192,15 +224,24 @@ export function DownloadDialog({
           ) : platform === "macOS" ? (
             <ArchOptions
               tag={tag}
+              preferredArch={preferredArch}
               assets={[
                 {
                   label: "Apple Silicon",
-                  detail: "M-Series · .dmg",
+                  arch: "aarch64",
+                  detail:
+                    preferredArch === "aarch64"
+                      ? "M-Series · .dmg · Recommended"
+                      : "M-Series · .dmg",
                   asset: downloads.macos.aarch64,
                 },
                 {
                   label: "Intel",
-                  detail: "x86_64 · .dmg",
+                  arch: "x86_64",
+                  detail:
+                    preferredArch === "x86_64"
+                      ? "x86_64 · .dmg · Recommended"
+                      : "x86_64 · .dmg",
                   asset: downloads.macos.x86_64,
                 },
               ]}
@@ -208,15 +249,24 @@ export function DownloadDialog({
           ) : (
             <ArchOptions
               tag={tag}
+              preferredArch={preferredArch}
               assets={[
                 {
                   label: "x86_64",
-                  detail: "64-bit Intel/AMD · .exe installer",
+                  arch: "x86_64",
+                  detail:
+                    preferredArch === "x86_64"
+                      ? "64-bit Intel/AMD · .exe installer · Recommended"
+                      : "64-bit Intel/AMD · .exe installer",
                   asset: downloads.windows.x86_64,
                 },
                 {
                   label: "ARM64",
-                  detail: "ARM-based PCs · .exe installer",
+                  arch: "aarch64",
+                  detail:
+                    preferredArch === "aarch64"
+                      ? "ARM-based PCs · .exe installer · Recommended"
+                      : "ARM-based PCs · .exe installer",
                   asset: downloads.windows.aarch64,
                 },
               ]}
@@ -250,6 +300,11 @@ export function DownloadDialog({
         {refreshing ? (
           <p className="sr-only" aria-live="polite">
             Checking for a newer release…
+          </p>
+        ) : refreshError ? (
+          <p className="mt-2 text-[12px] text-muted/70" aria-live="polite">
+            Couldn’t refresh the GitHub release list. Showing saved release
+            data.
           </p>
         ) : null}
       </div>
@@ -330,16 +385,25 @@ function LinuxOptions({
 
 function ArchOptions({
   tag,
+  preferredArch,
   assets,
 }: {
   tag: string;
+  preferredArch: ReleaseArch;
   assets: Array<{
     label: string;
     detail: string;
+    arch: ReleaseArch;
     asset: ReleaseAsset | undefined;
   }>;
 }) {
-  const present = assets.filter((entry) => entry.asset !== undefined);
+  const present = assets
+    .filter((entry) => entry.asset !== undefined)
+    .sort((a, b) => {
+      if (a.arch === preferredArch && b.arch !== preferredArch) return -1;
+      if (b.arch === preferredArch && a.arch !== preferredArch) return 1;
+      return 0;
+    });
 
   if (present.length === 0) {
     return (

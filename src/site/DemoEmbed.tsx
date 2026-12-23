@@ -13,6 +13,11 @@ import {
 
 import { Icon } from "../demo/components/Icons";
 import { GITHUB_RELEASES_URL } from "./downloads";
+import { detectOS, type DownloadPlatform } from "./platform";
+
+export interface DemoEmbedProps {
+  onDownload: (platform: DownloadPlatform) => void;
+}
 
 const createDemoApp = () =>
   lazy(() =>
@@ -48,7 +53,7 @@ const LOGICAL_WIDTH = 1280;
 const LOGICAL_HEIGHT = 800;
 const MOBILE_BREAKPOINT = 1024;
 
-export function DemoEmbed() {
+export function DemoEmbed({ onDownload }: DemoEmbedProps) {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const [containerWidth, setContainerWidth] = useState(() =>
     typeof window === "undefined" ? LOGICAL_WIDTH : window.innerWidth,
@@ -97,7 +102,7 @@ export function DemoEmbed() {
   return (
     <div ref={wrapperRef} className="mx-auto w-full max-w-[1280px]">
       {isMobile ? (
-        <DesktopOnlyNotice />
+        <DesktopOnlyNotice onDownload={onDownload} />
       ) : (
         <div className="demo-glow relative">
           <div className="demo-glow-aura" aria-hidden="true" />
@@ -154,7 +159,13 @@ export function DemoEmbed() {
   );
 }
 
-function DesktopOnlyNotice() {
+function DesktopOnlyNotice({
+  onDownload,
+}: {
+  onDownload: (platform: DownloadPlatform) => void;
+}) {
+  const os = detectOS();
+
   return (
     <div className="card flex flex-col items-center px-6 py-12 text-center">
       <span className="grid h-12 w-12 place-items-center rounded-2xl bg-accent/10 text-accent ring-1 ring-accent/20">
@@ -164,9 +175,24 @@ function DesktopOnlyNotice() {
         Visit on desktop to see the interactive demo
       </h3>
       <p className="mt-2 max-w-md text-base leading-7 text-muted">
-        The dashboard demo needs a larger screen. Open this page on your laptop
-        or desktop to try the controls.
+        The full dashboard demo needs a larger screen. Download TokenFlow or
+        open this page on a laptop or desktop to try the controls.
       </p>
+      {os === "Desktop" ? (
+        <a href="#download" className="btn-primary mt-5 px-4 py-2 text-sm">
+          <Icon name="download" className="h-4 w-4" />
+          View desktop downloads
+        </a>
+      ) : (
+        <button
+          type="button"
+          onClick={() => onDownload(os)}
+          className="btn-primary mt-5 px-4 py-2 text-sm"
+        >
+          <Icon name="download" className="h-4 w-4" />
+          Download for {os}
+        </button>
+      )}
     </div>
   );
 }
@@ -211,6 +237,7 @@ function DemoPlaceholder({ onLaunch }: { onLaunch: () => void }) {
           "Claude Code",
           "OpenAI Codex",
           "GitHub Copilot",
+          "Mistral Vibe",
           "Subscription limits",
           "DeepSeek balance",
           "Unified CSV export",

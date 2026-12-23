@@ -20,6 +20,8 @@ export default {
         danger: "#EF4444",
         "data-cyan": "#4DE8D8",
         "data-amber": "#FBBF24",
+        mistral: "#FA500F",
+        "mistral-soft": "#FFAF01",
       },
       fontFamily: {
         sans: [
