@@ -359,6 +359,38 @@ export async function getAntigravityDetails({
   return mockAntigravityDetails(since, until, tab);
 }
 
+export async function exportAntigravityDetails({
+  since,
+  until,
+  tab,
+}: {
+  since: number;
+  until: number;
+  tab: ClaudeDetailsTab;
+}): Promise<RequestExportResult> {
+  await wait(200);
+  const details = mockAntigravityDetails(since, until, tab);
+  const header =
+    "tab,label,sublabel,source_kinds,total_tokens,reasoning_tokens,cache_hit_rate,api_value_usd,turns,sessions";
+  const lines = details.rows.map((r) =>
+    [
+      tab,
+      JSON.stringify(r.label),
+      JSON.stringify(r.sublabel ?? ""),
+      JSON.stringify(r.sourceKind ?? ""),
+      r.totalTokens,
+      r.reasoningTokens,
+      r.cacheHitRate.toFixed(4),
+      r.apiValueUsd.toFixed(6),
+      r.turns,
+      r.sessions,
+    ].join(","),
+  );
+  const fileName = `antigravity-${tab}.csv`;
+  triggerBlobDownload([header, ...lines].join("\n"), fileName);
+  return { path: fileName, fileName, rows: details.rows.length, since, until };
+}
+
 export async function getGeminiUsage({
   since,
   until,
@@ -385,6 +417,38 @@ export async function getGeminiDetails({
   return mockGeminiDetails(since, until, tab);
 }
 
+export async function exportGeminiDetails({
+  since,
+  until,
+  tab,
+}: {
+  since: number;
+  until: number;
+  tab: ClaudeDetailsTab;
+}): Promise<RequestExportResult> {
+  await wait(200);
+  const details = mockGeminiDetails(since, until, tab);
+  const header =
+    "tab,label,sublabel,source_kinds,total_tokens,reasoning_tokens,cache_hit_rate,api_value_usd,turns,sessions";
+  const lines = details.rows.map((r) =>
+    [
+      tab,
+      JSON.stringify(r.label),
+      JSON.stringify(r.sublabel ?? ""),
+      JSON.stringify(r.sourceKind ?? ""),
+      r.totalTokens,
+      r.reasoningTokens,
+      r.cacheHitRate.toFixed(4),
+      r.apiValueUsd.toFixed(6),
+      r.turns,
+      r.sessions,
+    ].join(","),
+  );
+  const fileName = `gemini-${tab}.csv`;
+  triggerBlobDownload([header, ...lines].join("\n"), fileName);
+  return { path: fileName, fileName, rows: details.rows.length, since, until };
+}
+
 export async function getOpenCodeUsage({
   since,
   until,
@@ -409,6 +473,38 @@ export async function getOpenCodeDetails({
 }): Promise<OpenCodeDetails> {
   await wait(100);
   return mockOpenCodeDetails(since, until, tab);
+}
+
+export async function exportOpenCodeDetails({
+  since,
+  until,
+  tab,
+}: {
+  since: number;
+  until: number;
+  tab: ClaudeDetailsTab;
+}): Promise<RequestExportResult> {
+  await wait(200);
+  const details = mockOpenCodeDetails(since, until, tab);
+  const header =
+    "tab,label,sublabel,source_kinds,total_tokens,reasoning_tokens,cache_hit_rate,api_value_usd,turns,sessions";
+  const lines = details.rows.map((r) =>
+    [
+      tab,
+      JSON.stringify(r.label),
+      JSON.stringify(r.sublabel ?? ""),
+      JSON.stringify(r.sourceKind ?? ""),
+      r.totalTokens,
+      r.reasoningTokens,
+      r.cacheHitRate.toFixed(4),
+      r.apiValueUsd.toFixed(6),
+      r.turns,
+      r.sessions,
+    ].join(","),
+  );
+  const fileName = `opencode-${tab}.csv`;
+  triggerBlobDownload([header, ...lines].join("\n"), fileName);
+  return { path: fileName, fileName, rows: details.rows.length, since, until };
 }
 
 /** OpenCode Zen credit balance history for the shared BalanceChart. */
@@ -488,6 +584,67 @@ export async function getMistralDetails({
 }): Promise<MistralDetails> {
   await wait(100);
   return mockMistralDetails(since, until);
+}
+
+export async function exportMistralDetails({
+  since,
+  until,
+  tab,
+}: {
+  since: number;
+  until: number;
+  tab: "sessions" | "projects" | "models";
+}): Promise<RequestExportResult> {
+  await wait(200);
+  const details = mockMistralDetails(since, until);
+  let header: string;
+  let lines: string[];
+  if (tab === "sessions") {
+    header =
+      "tab,session_id,title,model,project,total_tokens,cost_usd,updated_at";
+    lines = details.sessions.map((s) =>
+      [
+        tab,
+        s.sessionId,
+        JSON.stringify(s.title ?? ""),
+        JSON.stringify(s.model),
+        JSON.stringify(s.projectLabel ?? ""),
+        s.totalTokens,
+        s.costUsd.toFixed(6),
+        s.updatedAt,
+      ].join(","),
+    );
+  } else if (tab === "projects") {
+    header =
+      "tab,label,sublabel,source_kinds,total_tokens,cache_hit_rate,api_value_usd,turns,sessions";
+    lines = details.projects.map((r) =>
+      [
+        tab,
+        JSON.stringify(r.label),
+        JSON.stringify(r.sublabel ?? ""),
+        JSON.stringify(r.sourceKind ?? ""),
+        r.totalTokens,
+        r.cacheHitRate.toFixed(4),
+        r.apiValueUsd.toFixed(6),
+        r.turns,
+        r.sessions,
+      ].join(","),
+    );
+  } else {
+    header = "tab,model,total_tokens,cache_hit_rate,requests";
+    lines = details.models.map((m) =>
+      [
+        tab,
+        JSON.stringify(m.model),
+        m.totalTokens,
+        m.cacheHitRate.toFixed(4),
+        m.requests,
+      ].join(","),
+    );
+  }
+  const fileName = `mistral-${tab}.csv`;
+  triggerBlobDownload([header, ...lines].join("\n"), fileName);
+  return { path: fileName, fileName, rows: lines.length, since, until };
 }
 
 export async function deleteModelData(
